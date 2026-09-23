@@ -28,5 +28,9 @@ legacy-pilot:
     memory:
       maximum-entries: ${LEGACY_PILOT_AGENT_MEMORY_MAXIMUM_ENTRIES:5000}
   sandbox:
+    mode: ${LEGACY_PILOT_SANDBOX_MODE:docker}
     maven-image: ${LEGACY_PILOT_MAVEN_IMAGE:maven:3.9.16-eclipse-temurin-21}
     digest-required: ${LEGACY_PILOT_SANDBOX_DIGEST_REQUIRED:false}
+    maven-executable: ${LEGACY_PILOT_MAVEN_EXECUTABLE:mvn}
+    java-home: ${LEGACY_PILOT_SANDBOX_JAVA_HOME:${java.home}}
+    native-risk-acknowledged: ${LEGACY_PILOT_NATIVE_SANDBOX_RISK_ACKNOWLEDGED:false}

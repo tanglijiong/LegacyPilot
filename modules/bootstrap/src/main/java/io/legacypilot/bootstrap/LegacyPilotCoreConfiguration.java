@@ -63,6 +63,7 @@ import io.legacypilot.runtime.RecoveryCoordinator;
 import io.legacypilot.runtime.RunLeaseStore;
 import io.legacypilot.sandbox.DockerImagePolicy;
 import io.legacypilot.sandbox.DockerSandbox;
+import io.legacypilot.sandbox.NativeProcessSandbox;
 import io.legacypilot.sandbox.SandboxExecutor;
 import io.legacypilot.sandbox.SandboxLimits;
 import io.legacypilot.tool.filesystem.ApplyPatchTool;
@@ -229,9 +230,23 @@ public class LegacyPilotCoreConfiguration {
 
   @Bean
   SandboxExecutor sandboxExecutor(
+      @Value("${legacy-pilot.sandbox.mode:docker}") String mode,
       @Value("${legacy-pilot.sandbox.maven-image:" + DockerSandbox.DEFAULT_MAVEN_IMAGE + "}")
           String mavenImage,
-      @Value("${legacy-pilot.sandbox.digest-required:false}") boolean digestRequired) {
+      @Value("${legacy-pilot.sandbox.digest-required:false}") boolean digestRequired,
+      @Value("${legacy-pilot.sandbox.maven-executable:mvn}") String mavenExecutable,
+      @Value("${legacy-pilot.sandbox.java-home:${java.home}}") Path javaHome,
+      @Value("${legacy-pilot.sandbox.native-risk-acknowledged:false}")
+          boolean nativeRiskAcknowledged) {
+    if ("native".equalsIgnoreCase(mode)) {
+      if (!nativeRiskAcknowledged) {
+        throw new IllegalArgumentException("Native sandbox requires explicit risk acknowledgement");
+      }
+      return new NativeProcessSandbox(mavenExecutable, javaHome);
+    }
+    if (!"docker".equalsIgnoreCase(mode)) {
+      throw new IllegalArgumentException("Unsupported sandbox mode: " + mode);
+    }
     var imagePolicy =
         digestRequired
             ? DockerImagePolicy.digestPinned(Set.of(mavenImage))

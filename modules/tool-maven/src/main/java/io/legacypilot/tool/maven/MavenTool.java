@@ -99,7 +99,7 @@ public final class MavenTool implements AgentTool {
       String image) {
     return new MavenTool(
         "compile_project",
-        "Compile the project in the offline Docker sandbox.",
+        "Compile the project in the configured offline sandbox.",
         sandbox,
         cache,
         List.of("compile"),
@@ -128,7 +128,7 @@ public final class MavenTool implements AgentTool {
       String image) {
     return new MavenTool(
         "run_tests",
-        "Run the project test suite in the offline Docker sandbox.",
+        "Run the project test suite in the configured offline sandbox.",
         sandbox,
         cache,
         List.of("test"),
@@ -158,7 +158,7 @@ public final class MavenTool implements AgentTool {
       String image) {
     return new MavenTool(
         "run_test_class",
-        "Run one allowlisted test selector in the offline Docker sandbox.",
+        "Run one allowlisted test selector in the configured offline sandbox.",
         sandbox,
         cache,
         List.of("test"),
@@ -188,7 +188,7 @@ public final class MavenTool implements AgentTool {
       String image) {
     return new MavenTool(
         "static_analysis",
-        "Run configured Checkstyle and SpotBugs checks in the offline Docker sandbox.",
+        "Run configured Checkstyle and SpotBugs checks in the configured offline sandbox.",
         sandbox,
         cache,
         List.of(
