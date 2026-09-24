@@ -5,8 +5,6 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $JavaHome = Join-Path $Root "runtime\windows-x64\jdk"
 $Java = Join-Path $JavaHome "bin\java.exe"
 $Maven = Join-Path $Root "runtime\maven\apache-maven-3.9.16\bin\mvn.cmd"
-$GitRoot = Join-Path $Root "runtime\windows-x64\git"
-$Git = Join-Path $GitRoot "cmd\git.exe"
 $LlamaRoot = Join-Path $Root "runtime\windows-x64\llama"
 $Llama = Join-Path $LlamaRoot "llama-server.exe"
 $Model = Join-Path $Root "models\deepseek-coder-v2-lite-instruct-q4_k_m.gguf"
@@ -77,7 +75,7 @@ try {
         Fail "当前样品仅支持 Windows x64。"
     }
 
-    @($Java, $Maven, $Git, $Llama, $Model, $ServerJar, $WebJar) | ForEach-Object {
+    @($Java, $Maven, $Llama, $Model, $ServerJar, $WebJar) | ForEach-Object {
         Require-File $_
     }
     @($DataRoot, $LogRoot, $PidRoot, $MavenCache) | ForEach-Object {
@@ -90,22 +88,17 @@ try {
         }
     }
 
-    if (-not (Test-Path -LiteralPath (Join-Path $DemoSource ".git") -PathType Container)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $DemoSource "pom.xml") -PathType Leaf)) {
         New-Item -ItemType Directory -Force -Path $DemoSource | Out-Null
         Copy-Item -Path (Join-Path $Root "sample\banking-demo\*") -Destination $DemoSource -Recurse -Force
-        & $Git -C $DemoSource init -q -b main
-        & $Git -C $DemoSource add -A
-        & $Git -C $DemoSource -c user.name="LegacyPilot Demo" -c user.email="demo@legacypilot.local" commit -q -m "Create portable Banking Demo snapshot"
-        if ($LASTEXITCODE -ne 0) { Fail "无法初始化示例项目。" }
     }
-    $DemoRevision = (& $Git -C $DemoSource rev-parse HEAD).Trim()
 
     $env:JAVA_HOME = $JavaHome
-    $env:Path = "$(Join-Path $JavaHome 'bin');$(Join-Path $GitRoot 'cmd');$env:SystemRoot\System32"
+    $env:Path = "$(Join-Path $JavaHome 'bin');$env:SystemRoot\System32"
     $env:SERVER_PORT = "$ServerPort"
     $env:SPRING_PROFILES_ACTIVE = "demo"
     $env:LEGACY_PILOT_DEMO_SOURCE = $DemoSource
-    $env:LEGACY_PILOT_DEMO_REVISION = $DemoRevision
+    $env:LEGACY_PILOT_DEMO_REVISION = "HEAD"
     $env:LEGACY_PILOT_DATA_DIR = Join-Path $DataRoot "database"
     $env:LEGACY_PILOT_WORK_ROOT = Join-Path $DataRoot "work"
     $env:LEGACY_PILOT_AGENT_STATE_ROOT = Join-Path $DataRoot "agent"

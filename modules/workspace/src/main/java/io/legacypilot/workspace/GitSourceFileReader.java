@@ -15,8 +15,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /** Reads bounded UTF-8 blobs directly from an immutable Git tree. */
 public final class GitSourceFileReader implements SourceFileReader {
@@ -24,14 +22,16 @@ public final class GitSourceFileReader implements SourceFileReader {
   private static final int MAX_CONTEXT_LINES = 100;
   private static final int MAX_RETURNED_LINES = 2_000;
   private final long maxFileBytes;
-  private final Duration timeout;
 
   public GitSourceFileReader(long maxFileBytes, Duration timeout) {
-    if (maxFileBytes < 1 || timeout == null || timeout.isZero() || timeout.isNegative()) {
+    if (maxFileBytes < 1
+        || maxFileBytes > Integer.MAX_VALUE
+        || timeout == null
+        || timeout.isZero()
+        || timeout.isNegative()) {
       throw new IllegalArgumentException("Source limits and timeout must be positive");
     }
     this.maxFileBytes = maxFileBytes;
-    this.timeout = timeout;
   }
 
   @Override
@@ -44,19 +44,23 @@ public final class GitSourceFileReader implements SourceFileReader {
     var path = validatePath(request.path());
     validateRange(request);
     var repository = validateRepositoryRoot(project.repositoryPath());
-    var object = request.revision() + ":" + path;
-    rejectSymbolicLink(repository, request.revision(), path);
-    var size = parseSize(runText(repository, List.of("cat-file", "-s", object)));
-    if (size > maxFileBytes) {
+    var blob =
+        GitRepositoryAccess.readBlob(
+            repository, request.revision(), path, Math.toIntExact(maxFileBytes));
+    if (!blob.found()) {
+      throw rejected(SourceAccessException.Reason.FILE_NOT_FOUND, "Source file was not found");
+    }
+    if (blob.symbolicLink()) {
+      throw rejected(
+          SourceAccessException.Reason.SYMBOLIC_LINK,
+          "Symbolic-link source files are not readable");
+    }
+    if (blob.tooLarge()) {
       throw rejected(
           SourceAccessException.Reason.FILE_TOO_LARGE,
           "Source file exceeds the configured size limit");
     }
-    var bytes = runBytes(repository, List.of("cat-file", "blob", object));
-    if (bytes.length != size) {
-      throw rejected(
-          SourceAccessException.Reason.READ_FAILED, "Git blob size changed while reading");
-    }
+    var bytes = blob.bytes();
     var content = decodeText(bytes);
     var lines = splitLines(content);
     if (!request.fullFile() && request.endLine() > lines.size()) {
@@ -149,37 +153,6 @@ public final class GitSourceFileReader implements SourceFileReader {
     }
   }
 
-  private void rejectSymbolicLink(Path repository, String revision, String path) {
-    var entry = runText(repository, List.of("ls-tree", revision, "--", path));
-    if (entry.isBlank()) {
-      throw rejected(SourceAccessException.Reason.FILE_NOT_FOUND, "Source file was not found");
-    }
-    var separator = entry.indexOf('\t');
-    if (separator < 0) {
-      throw rejected(SourceAccessException.Reason.READ_FAILED, "Git tree entry is invalid");
-    }
-    var metadata = entry.substring(0, separator).split(" ");
-    if (metadata.length < 2 || !metadata[1].equals("blob")) {
-      throw rejected(SourceAccessException.Reason.FILE_NOT_FOUND, "Source path is not a file");
-    }
-    if (metadata[0].equals("120000")) {
-      throw rejected(
-          SourceAccessException.Reason.SYMBOLIC_LINK,
-          "Symbolic-link source files are not readable");
-    }
-  }
-
-  private static long parseSize(String value) {
-    try {
-      return Long.parseLong(value);
-    } catch (NumberFormatException exception) {
-      throw new SourceAccessException(
-          SourceAccessException.Reason.READ_FAILED,
-          "Unable to inspect source file size",
-          exception);
-    }
-  }
-
   private static String decodeText(byte[] bytes) {
     for (var value : bytes) {
       if (value == 0) {
@@ -231,41 +204,6 @@ public final class GitSourceFileReader implements SourceFileReader {
           "Requested source range exceeds the line limit");
     }
     return new Range(start, end);
-  }
-
-  private String runText(Path repository, List<String> arguments) {
-    return new String(runBytes(repository, arguments), StandardCharsets.UTF_8).strip();
-  }
-
-  private byte[] runBytes(Path repository, List<String> arguments) {
-    var command = new ArrayList<String>();
-    command.add("git");
-    command.add("-C");
-    command.add(repository.toString());
-    command.addAll(arguments);
-    try {
-      var process = new ProcessBuilder(command).redirectErrorStream(true).start();
-      try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-        var output = executor.submit(() -> process.getInputStream().readAllBytes());
-        if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
-          process.destroyForcibly();
-          process.waitFor();
-          throw rejected(SourceAccessException.Reason.READ_FAILED, "Git source read timed out");
-        }
-        var bytes = output.get();
-        if (process.exitValue() != 0) {
-          throw rejected(SourceAccessException.Reason.FILE_NOT_FOUND, "Source file was not found");
-        }
-        return bytes;
-      }
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
-      throw new SourceAccessException(
-          SourceAccessException.Reason.READ_FAILED, "Git source read was interrupted", exception);
-    } catch (IOException | java.util.concurrent.ExecutionException exception) {
-      throw new SourceAccessException(
-          SourceAccessException.Reason.READ_FAILED, "Unable to read Git source", exception);
-    }
   }
 
   private static String sha256(byte[] content) {

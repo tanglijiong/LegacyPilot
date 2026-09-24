@@ -20,5 +20,10 @@
       <artifactId>legacy-pilot-tool-spi</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>io.legacypilot</groupId>
+      <artifactId>legacy-pilot-workspace</artifactId>
+      <version>${project.version}</version>
+    </dependency>
   </dependencies>
 </project>

@@ -45,17 +45,39 @@ runtimes below `runtime/`:
       macos-arm64/jdk/
       macos-arm64/llama/
       windows-x64/jdk/
-      windows-x64/git/
       windows-x64/llama/
 
 The Windows launcher templates are in `packaging/portable`. The packaged batch file invokes the
-PowerShell launcher with the bundled Temurin JDK, Apache Maven, MinGit, and CPU-compatible llama.cpp
-binaries. It initializes the sample Git repository, starts all three local services, opens the web
-workbench, and terminates the complete child-process trees when the launcher exits.
+PowerShell launcher with the bundled Temurin JDK, Apache Maven, and CPU-compatible llama.cpp
+binaries. It starts all three local services, opens the web workbench, and terminates the complete
+child-process trees when the launcher exits.
 
 The first Windows build deliberately uses the universal CPU x64 llama.cpp package. That maximizes
 hardware compatibility, but inference can be materially slower than Metal on Apple Silicon. A later
 installer can select a Vulkan or CUDA runtime after detecting and validating a compatible GPU.
+
+## Embedded Git engine
+
+Portable builds use Eclipse JGit for repository discovery, fixed-revision snapshots, managed
+workspaces, source-object reads, status, and diffs. The CHANGE review and apply paths also read their
+baseline objects through JGit. Production runtime code therefore does not start a `git` subprocess,
+and neither macOS Command Line Tools nor a Windows Git installation is required.
+
+The portable workspace is a dedicated local clone instead of a native Git linked worktree. Cleanup
+removes only a marker-verified directory under the managed workspace root. Submodules and Git LFS
+remain intentionally unsupported.
+
+## Apple Silicon graphical launcher
+
+`packaging/portable/build-mac-app.sh <portable-root>` builds an arm64 `LegacyPilot.app` with the
+portable JDK's `jpackage` tool. The app embeds only the Java modules needed by its Swing controller;
+the model, server, full JDK, Maven, caches, data, and logs remain next to the app in the portable
+root.
+
+The launcher validates the package and local ports, displays progress while starting the model,
+server, and web workbench, opens the browser when healthy, and stops all child-process trees before
+exit. The generated app is ad-hoc signed for prototype testing; a commercial distribution still
+requires Developer ID signing and Apple notarization.
 
 ## Verification
 

@@ -37,13 +37,17 @@ public final class GitWorkspaceService implements WorkspaceService {
   private final Path managedRoot;
   private final Path repositoryCache;
   private final Path worktreeRoot;
-  private final GitCommandRunner git;
 
   public GitWorkspaceService(Path managedRoot, Duration commandTimeout, int maxOutputCharacters) {
+    if (commandTimeout == null || commandTimeout.isZero() || commandTimeout.isNegative()) {
+      throw new IllegalArgumentException("commandTimeout must be positive");
+    }
+    if (maxOutputCharacters < 1024) {
+      throw new IllegalArgumentException("maxOutputCharacters must be at least 1024");
+    }
     this.managedRoot = managedRoot.toAbsolutePath().normalize();
     this.repositoryCache = this.managedRoot.resolve("repositories");
     this.worktreeRoot = this.managedRoot.resolve("worktrees");
-    this.git = new GitCommandRunner(commandTimeout, maxOutputCharacters);
     createDirectories(repositoryCache);
     createDirectories(worktreeRoot);
   }
@@ -80,8 +84,7 @@ public final class GitWorkspaceService implements WorkspaceService {
     var workspacePath = managedChild(worktreeRoot, workspaceId.value());
     if (Files.exists(workspacePath)) {
       verifyMarker(workspacePath, runId);
-      var actualRevision =
-          git.run(workspacePath, List.of("rev-parse", "--verify", "HEAD^{commit}"));
+      var actualRevision = GitRepositoryAccess.resolveCommit(workspacePath, "HEAD");
       if (!actualRevision.equalsIgnoreCase(project.baseRevision().value())) {
         throw new WorkspaceException("Existing workspace is pinned to a different revision");
       }
@@ -89,16 +92,12 @@ public final class GitWorkspaceService implements WorkspaceService {
     }
 
     var repository = Path.of(project.repositoryPath()).toAbsolutePath().normalize();
-    git.run(
-        null,
-        List.of(
-            "-C",
-            repository.toString(),
-            "worktree",
-            "add",
-            "--detach",
-            workspacePath.toString(),
-            project.baseRevision().value()));
+    try {
+      GitRepositoryAccess.cloneWorkspace(repository, workspacePath, project.baseRevision().value());
+    } catch (WorkspaceException exception) {
+      deleteRecursively(workspacePath);
+      throw exception;
+    }
     try {
       Files.writeString(
           workspacePath.resolve(MARKER_FILE),
@@ -124,7 +123,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       throw new WorkspaceException("Managed workspace does not exist");
     }
     verifyMarker(workspacePath, runId);
-    var actualRevision = git.run(workspacePath, List.of("rev-parse", "--verify", "HEAD^{commit}"));
+    var actualRevision = GitRepositoryAccess.resolveCommit(workspacePath, "HEAD");
     if (!actualRevision.equalsIgnoreCase(project.baseRevision().value())) {
       throw new WorkspaceException("Existing workspace is pinned to a different revision");
     }
@@ -142,17 +141,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       return;
     }
     verifyMarker(workspacePath, runId);
-    var repository = Path.of(project.repositoryPath()).toAbsolutePath().normalize();
-    git.run(
-        null,
-        List.of(
-            "-C",
-            repository.toString(),
-            "worktree",
-            "remove",
-            "--force",
-            workspacePath.toString()));
-    git.run(null, List.of("-C", repository.toString(), "worktree", "prune"));
+    deleteRecursively(workspacePath);
   }
 
   private RepositoryInspection inspectLocalSource(String source, String requestedRevision) {
@@ -161,18 +150,15 @@ public final class GitWorkspaceService implements WorkspaceService {
       if (!Files.isDirectory(requestedPath)) {
         throw new WorkspaceException("Local project path must be a directory");
       }
-      Path repositoryRoot;
-      try {
-        repositoryRoot =
-            Path.of(git.run(requestedPath, List.of("rev-parse", "--show-toplevel"))).toRealPath();
-      } catch (WorkspaceException exception) {
+      var repositoryRoot = GitRepositoryAccess.findWorkTree(requestedPath);
+      if (repositoryRoot.isEmpty()) {
         var fileName = requestedPath.getFileName();
         return createDirectorySnapshot(
             fileName == null ? "local-project" : fileName.toString(),
             readDirectory(requestedPath),
             requestedRevision);
       }
-      return inspectLocalRepository(source, repositoryRoot, requestedRevision);
+      return inspectLocalRepository(source, repositoryRoot.orElseThrow(), requestedRevision);
     } catch (IOException exception) {
       throw new WorkspaceException("Local project does not exist or is not accessible", exception);
     }
@@ -182,7 +168,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       String source, Path repositoryRoot, String requestedRevision) throws IOException {
     rejectUnsupportedRepositoryFeatures(repositoryRoot);
     var revision = resolveRevision(repositoryRoot, requestedRevision);
-    var clean = git.run(repositoryRoot, List.of("status", "--porcelain")).isEmpty();
+    var clean = GitRepositoryAccess.isClean(repositoryRoot);
     return inspectTree(source, repositoryRoot, revision, "LOCAL_GIT", clean, List.of());
   }
 
@@ -196,9 +182,9 @@ public final class GitWorkspaceService implements WorkspaceService {
     }
     var repository = managedChild(repositoryCache, sha256(source) + ".git");
     if (Files.notExists(repository)) {
-      git.run(null, List.of("clone", "--mirror", "--", source, repository.toString()));
+      GitRepositoryAccess.cloneMirror(source, repository);
     } else {
-      git.run(null, List.of("-C", repository.toString(), "remote", "update", "--prune"));
+      GitRepositoryAccess.fetchMirror(repository);
     }
     var revision = resolveRevision(repository, requestedRevision);
     return inspectTree(source, repository, revision, "PUBLIC_HTTP", true, List.of());
@@ -211,11 +197,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       String sourceKind,
       boolean clean,
       List<String> initialWarnings) {
-    var tree =
-        git.run(
-            null,
-            List.of("-C", repository.toString(), "ls-tree", "-r", "--name-only", revision.value()));
-    var paths = tree.lines().toList();
+    var paths = GitRepositoryAccess.listPaths(repository, revision.value());
     var technologies = new java.util.ArrayList<String>();
     if (paths.stream().anyMatch(path -> path.endsWith(".java"))) {
       technologies.add("JAVA");
@@ -274,9 +256,6 @@ public final class GitWorkspaceService implements WorkspaceService {
     }
     if (hasGradle) {
       warnings.add("GRADLE_DETECTED_BUT_VERIFICATION_UNAVAILABLE");
-    }
-    if (tree.endsWith("[output truncated]")) {
-      warnings.add("TECHNOLOGY_SCAN_TRUNCATED");
     }
     return new RepositoryInspection(
         source,
@@ -402,21 +381,8 @@ public final class GitWorkspaceService implements WorkspaceService {
         Files.createDirectories(parent);
         Files.write(target, file.content());
       }
-      git.run(temporary, List.of("init", "--quiet"));
-      git.run(temporary, List.of("add", "--all"));
-      git.run(
-          temporary,
-          List.of(
-              "-c",
-              "user.name=LegacyPilot",
-              "-c",
-              "user.email=snapshot@legacypilot.local",
-              "commit",
-              "--quiet",
-              "--allow-empty",
-              "--no-gpg-sign",
-              "-m",
-              "LegacyPilot directory snapshot"));
+      GitRepositoryAccess.initializeAndCommit(
+          temporary, "LegacyPilot", "snapshot@legacypilot.local", "LegacyPilot directory snapshot");
       Files.move(temporary, repository, StandardCopyOption.ATOMIC_MOVE);
     } catch (IOException exception) {
       throw new WorkspaceException("Unable to create managed directory snapshot", exception);
@@ -483,11 +449,7 @@ public final class GitWorkspaceService implements WorkspaceService {
     if (reference.startsWith("-")) {
       throw new WorkspaceException("Git revision must not start with '-'");
     }
-    return new GitRevision(
-        git.run(
-            null,
-            List.of(
-                "-C", repository.toString(), "rev-parse", "--verify", reference + "^{commit}")));
+    return new GitRevision(GitRepositoryAccess.resolveCommit(repository, reference));
   }
 
   private void rejectUnsupportedRepositoryFeatures(Path repository) throws IOException {

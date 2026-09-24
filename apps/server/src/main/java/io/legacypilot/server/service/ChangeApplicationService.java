@@ -7,6 +7,7 @@ import io.legacypilot.application.service.GetTaskUseCase;
 import io.legacypilot.domain.run.RunStatus;
 import io.legacypilot.domain.task.TaskMode;
 import io.legacypilot.observability.TraceSink;
+import io.legacypilot.workspace.GitRepositoryAccess;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -177,33 +178,18 @@ public final class ChangeApplicationService {
   }
 
   private static Optional<byte[]> gitShow(String repository, String revision, Path relative) {
-    try {
-      var process =
-          new ProcessBuilder(
-                  "git",
-                  "-C",
-                  repository,
-                  "show",
-                  revision + ":" + relative.toString().replace('\\', '/'))
-              .redirectErrorStream(false)
-              .start();
-      var output = process.getInputStream().readAllBytes();
-      var error = process.getErrorStream().readAllBytes();
-      var exit = process.waitFor();
-      if (exit == 0) {
-        return Optional.of(output);
-      }
-      var message = new String(error, java.nio.charset.StandardCharsets.UTF_8);
-      if (message.contains("does not exist in") || message.contains("exists on disk, but not in")) {
-        return Optional.empty();
-      }
-      throw new IllegalStateException("无法读取项目基线: " + message.trim());
-    } catch (IOException exception) {
-      throw new IllegalStateException("无法启动 Git 基线检查", exception);
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("Git 基线检查被中断", exception);
+    var path = relative.toString().replace('\\', '/');
+    var blob = GitRepositoryAccess.readBlob(Path.of(repository), revision, path, Integer.MAX_VALUE);
+    if (!blob.found()) {
+      return Optional.empty();
     }
+    if (blob.symbolicLink()) {
+      throw new IllegalStateException("项目基线文件是符号链接: " + path);
+    }
+    if (blob.tooLarge()) {
+      throw new IllegalStateException("项目基线文件过大: " + path);
+    }
+    return Optional.of(blob.bytes());
   }
 
   private static Optional<byte[]> readRegularFile(Path path, String label) {

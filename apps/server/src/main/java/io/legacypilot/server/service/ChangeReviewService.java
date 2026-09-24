@@ -14,6 +14,7 @@ import io.legacypilot.runtime.AgentCheckpoint;
 import io.legacypilot.runtime.CheckpointStore;
 import io.legacypilot.runtime.RuntimeStatus;
 import io.legacypilot.tool.spi.ActionDigests;
+import io.legacypilot.workspace.GitRepositoryAccess;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,7 +27,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Service;
 
 /** Builds the server-authoritative decision packet used by the CHANGE review workbench. */
@@ -230,30 +230,17 @@ public final class ChangeReviewService {
   }
 
   private static String gitHead(Path root, String relative) {
-    try {
-      var process =
-          new ProcessBuilder("git", "show", "HEAD:" + relative)
-              .directory(root.toFile())
-              .redirectErrorStream(true)
-              .start();
-      var bytes = process.getInputStream().readNBytes(MAX_FILE_BYTES + 1);
-      if (!process.waitFor(10, TimeUnit.SECONDS)) {
-        process.destroyForcibly();
-        throw new IllegalStateException("git show timed out");
-      }
-      if (process.exitValue() != 0) {
-        return "";
-      }
-      if (bytes.length > MAX_FILE_BYTES) {
-        throw new IllegalArgumentException("review file is too large");
-      }
-      return new String(bytes, StandardCharsets.UTF_8);
-    } catch (IOException exception) {
-      throw new IllegalStateException("unable to read baseline file", exception);
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("baseline read interrupted", exception);
+    var blob = GitRepositoryAccess.readBlob(root, "HEAD", relative, MAX_FILE_BYTES);
+    if (!blob.found()) {
+      return "";
     }
+    if (blob.symbolicLink()) {
+      throw new IllegalArgumentException("review baseline is a symbolic link");
+    }
+    if (blob.tooLarge()) {
+      throw new IllegalArgumentException("review file is too large");
+    }
+    return new String(blob.bytes(), StandardCharsets.UTF_8);
   }
 
   private static FileDiff compare(String path, String before, String after) {

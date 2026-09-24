@@ -10,16 +10,15 @@ import io.legacypilot.tool.spi.ToolContext;
 import io.legacypilot.tool.spi.ToolDescriptor;
 import io.legacypilot.tool.spi.ToolErrorCode;
 import io.legacypilot.tool.spi.ToolFailureException;
+import io.legacypilot.workspace.GitRepositoryAccess;
+import io.legacypilot.workspace.WorkspaceException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 public final class GitDiffTool implements AgentTool {
 
@@ -45,49 +44,25 @@ public final class GitDiffTool implements AgentTool {
 
   @Override
   public JsonNode execute(ToolContext context, JsonNode input) {
-    var diff = run(context, List.of("diff", "--no-ext-diff", "--no-color", "HEAD", "--"));
-    var stat =
-        run(context, List.of("diff", "--no-ext-diff", "--no-color", "--numstat", "HEAD", "--"));
-    var status =
-        run(
-            context,
-            List.of(
-                "status",
-                "--porcelain=v1",
-                "--untracked-files=all",
-                "--",
-                ".",
-                ":(exclude).legacypilot-workspace"));
-    var untracked =
-        run(
-            context,
-            List.of(
-                "ls-files",
-                "--others",
-                "--exclude-standard",
-                "-z",
-                "--",
-                ".",
-                ":(exclude).legacypilot-workspace"));
-    var untrackedStat = untrackedNumstat(context.workspaceRoot(), untracked.text());
-    var output = MAPPER.createObjectNode();
-    output.put("diff", diff.text());
-    output.put("numstat", stat.text() + untrackedStat.text());
-    output.put("status", status.text());
-    output.put(
-        "truncated",
-        diff.truncated()
-            || stat.truncated()
-            || status.truncated()
-            || untracked.truncated()
-            || untrackedStat.truncated());
-    return output;
+    try {
+      var snapshot = GitRepositoryAccess.diff(context.workspaceRoot(), MAX_OUTPUT);
+      var untrackedStat = untrackedNumstat(context.workspaceRoot(), snapshot.untrackedPaths());
+      var output = MAPPER.createObjectNode();
+      output.put("diff", snapshot.patch());
+      output.put("numstat", snapshot.numstat() + untrackedStat.text());
+      output.put("status", snapshot.status());
+      output.put("truncated", snapshot.truncated() || untrackedStat.truncated());
+      return output;
+    } catch (WorkspaceException exception) {
+      throw new ToolFailureException(
+          ToolErrorCode.COMMAND_FAILED, "Unable to inspect Git changes", exception);
+    }
   }
 
-  private static UntrackedStat untrackedNumstat(Path workspace, String paths) {
+  private static UntrackedStat untrackedNumstat(Path workspace, List<String> paths) {
     var text = new StringBuilder();
     var truncated = false;
-    for (var relative : paths.split("\\u0000")) {
+    for (var relative : paths) {
       if (relative.isBlank()) {
         continue;
       }
@@ -122,61 +97,6 @@ public final class GitDiffTool implements AgentTool {
     }
     return last >= 0 && last != '\n' ? lines + 1 : lines;
   }
-
-  private Output run(ToolContext context, List<String> arguments) {
-    var command = new java.util.ArrayList<String>();
-    command.add("git");
-    command.addAll(arguments);
-    try {
-      var process =
-          new ProcessBuilder(command)
-              .directory(context.workspaceRoot().toFile())
-              .redirectErrorStream(true)
-              .start();
-      try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-        var output = executor.submit(() -> read(process));
-        if (!process.waitFor(10, TimeUnit.SECONDS)) {
-          process.destroyForcibly();
-          throw new ToolFailureException(ToolErrorCode.TIMEOUT, "Git diff timed out");
-        }
-        var result = output.get();
-        if (process.exitValue() != 0) {
-          throw new ToolFailureException(
-              ToolErrorCode.COMMAND_FAILED, "Git diff failed: " + result.text());
-        }
-        return result;
-      }
-    } catch (IOException exception) {
-      throw new ToolFailureException(
-          ToolErrorCode.COMMAND_FAILED, "Unable to start Git diff", exception);
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
-      throw new ToolFailureException(
-          ToolErrorCode.COMMAND_FAILED, "Git diff interrupted", exception);
-    } catch (java.util.concurrent.ExecutionException exception) {
-      throw new ToolFailureException(
-          ToolErrorCode.COMMAND_FAILED, "Unable to collect Git diff", exception);
-    }
-  }
-
-  private static Output read(Process process) throws IOException {
-    var bytes = new byte[MAX_OUTPUT];
-    var length = 0;
-    var truncated = false;
-    try (var stream = process.getInputStream()) {
-      int value;
-      while ((value = stream.read()) >= 0) {
-        if (length < MAX_OUTPUT) {
-          bytes[length++] = (byte) value;
-        } else {
-          truncated = true;
-        }
-      }
-    }
-    return new Output(new String(bytes, 0, length, StandardCharsets.UTF_8), truncated);
-  }
-
-  private record Output(String text, boolean truncated) {}
 
   private record UntrackedStat(String text, boolean truncated) {}
 }
