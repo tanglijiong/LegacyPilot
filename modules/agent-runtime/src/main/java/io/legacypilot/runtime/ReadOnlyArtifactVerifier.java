@@ -81,18 +81,20 @@ public final class ReadOnlyArtifactVerifier {
                           if (claim.isBlank()) {
                             throw new IllegalArgumentException("section claim must not be blank");
                           }
-                          var symbol =
-                              resolveSymbol(request, value.path("symbol").asText(""), claim);
                           values.add(claim);
-                          evidence.add(
-                              new SourceEvidence(
-                                  symbol.path(),
-                                  symbol.qualifiedName(),
-                                  symbol.range().start().line(),
-                                  symbol.range().end().line(),
-                                  canonicalExcerpt(request, symbol),
-                                  claim,
-                                  request.projectIndex().revision()));
+                          var symbol =
+                              resolveSectionSymbol(request, value.path("symbol").asText(""), claim);
+                          if (symbol != null) {
+                            evidence.add(
+                                new SourceEvidence(
+                                    symbol.path(),
+                                    symbol.qualifiedName(),
+                                    symbol.range().start().line(),
+                                    symbol.range().end().line(),
+                                    canonicalExcerpt(request, symbol),
+                                    claim,
+                                    request.projectIndex().revision()));
+                          }
                         } else {
                           values.add(value.asText());
                         }
@@ -160,6 +162,10 @@ public final class ReadOnlyArtifactVerifier {
     if (simple.size() == 1) {
       return simple.getFirst();
     }
+    var qualifiedMember = resolveQualifiedMember(request, reference);
+    if (qualifiedMember != null) {
+      return qualifiedMember;
+    }
     var namedInClaim =
         request.projectIndex().symbols().stream()
             .filter(symbol -> !symbol.testSource())
@@ -176,6 +182,35 @@ public final class ReadOnlyArtifactVerifier {
       return namedInClaim.getFirst();
     }
     throw new IllegalArgumentException("unknown or ambiguous source symbol: " + reference);
+  }
+
+  private static io.legacypilot.analysis.java.SourceSymbol resolveSectionSymbol(
+      AgentRunRequest request, String reference, String claim) {
+    try {
+      return resolveSymbol(request, reference, claim);
+    } catch (IllegalArgumentException ignored) {
+      // A section may describe a business concept. Explicit evidence remains strictly validated.
+      return null;
+    }
+  }
+
+  private static io.legacypilot.analysis.java.SourceSymbol resolveQualifiedMember(
+      AgentRunRequest request, String reference) {
+    var separator = reference.indexOf('#');
+    if (separator < 1 || separator == reference.length() - 1) {
+      return null;
+    }
+    var owner = reference.substring(0, separator);
+    var memberReference = reference.substring(separator + 1);
+    var parameters = memberReference.indexOf('(');
+    var member = parameters < 0 ? memberReference : memberReference.substring(0, parameters);
+    var candidates =
+        request.projectIndex().symbols().stream()
+            .filter(symbol -> !symbol.sourceText().isBlank())
+            .filter(symbol -> symbol.simpleName().equals(member))
+            .filter(symbol -> symbol.qualifiedName().startsWith(owner + "#"))
+            .toList();
+    return candidates.size() == 1 ? candidates.getFirst() : null;
   }
 
   public Result verify(AgentRunRequest request, TaskArtifact artifact, ToolExecutor tools) {

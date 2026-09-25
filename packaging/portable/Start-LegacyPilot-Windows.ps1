@@ -108,9 +108,9 @@ try {
     $env:LEGACY_PILOT_MAVEN_EXECUTABLE = $Maven
     $env:LEGACY_PILOT_SANDBOX_JAVA_HOME = $JavaHome
     $env:LEGACY_PILOT_CONTEXT_TOKEN_BUDGET = "650"
-    $env:LEGACY_PILOT_MAXIMUM_STEPS = "100"
-    $env:LEGACY_PILOT_MAXIMUM_RETRIES = "50"
-    $env:LEGACY_PILOT_MODEL_MAXIMUM_CORRECTIONS = "10"
+    $env:LEGACY_PILOT_MAXIMUM_STEPS = "24"
+    $env:LEGACY_PILOT_MAXIMUM_RETRIES = "8"
+    $env:LEGACY_PILOT_MODEL_MAXIMUM_CORRECTIONS = "4"
     $env:LEGACY_PILOT_MODEL_BASE_URL = "http://127.0.0.1:$ModelPort/v1"
     $env:LEGACY_PILOT_MODEL = $ModelId
 
@@ -123,7 +123,7 @@ try {
 
     Write-Host "[2/3] 正在启动 LegacyPilot 服务……"
     $serverProcess = Start-PortableProcess $Java @(
-        "--add-modules", "jdk.incubator.vector", "-Dlegacypilot.maximum-identical-failures=50",
+        "--add-modules", "jdk.incubator.vector",
         "-jar", $ServerJar
     ) "server" $Root
     Wait-Url "http://127.0.0.1:$ServerPort/api/v1/demo/session" $serverProcess 120 "LegacyPilot 服务"

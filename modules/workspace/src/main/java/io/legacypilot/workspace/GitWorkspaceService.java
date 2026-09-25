@@ -103,6 +103,7 @@ public final class GitWorkspaceService implements WorkspaceService {
           workspacePath.resolve(MARKER_FILE),
           runId.value() + System.lineSeparator(),
           StandardCharsets.UTF_8);
+      GitRepositoryAccess.removeAppleDoubleFiles(workspacePath);
     } catch (IOException exception) {
       throw new WorkspaceException("Unable to create workspace marker", exception);
     }
@@ -123,6 +124,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       throw new WorkspaceException("Managed workspace does not exist");
     }
     verifyMarker(workspacePath, runId);
+    GitRepositoryAccess.removeAppleDoubleFiles(workspacePath);
     var actualRevision = GitRepositoryAccess.resolveCommit(workspacePath, "HEAD");
     if (!actualRevision.equalsIgnoreCase(project.baseRevision().value())) {
       throw new WorkspaceException("Existing workspace is pinned to a different revision");
@@ -320,7 +322,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       var candidates = paths.filter(path -> !path.equals(root)).sorted().toList();
       for (var path : candidates) {
         var relative = root.relativize(path);
-        if (containsGitMetadata(relative)) {
+        if (containsGitMetadata(relative) || containsAppleDoubleFile(relative)) {
           continue;
         }
         if (Files.isSymbolicLink(path)) {
@@ -346,7 +348,7 @@ public final class GitWorkspaceService implements WorkspaceService {
       if (relative.isAbsolute() || relative.getNameCount() == 0 || relative.startsWith("..")) {
         throw new WorkspaceException("Directory file path escapes the selected root");
       }
-      if (containsGitMetadata(relative)) {
+      if (containsGitMetadata(relative) || containsAppleDoubleFile(relative)) {
         continue;
       }
       var content = file.content();
@@ -409,6 +411,15 @@ public final class GitWorkspaceService implements WorkspaceService {
   private static boolean containsGitMetadata(Path path) {
     for (var segment : path) {
       if (".git".equals(segment.toString())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean containsAppleDoubleFile(Path path) {
+    for (var segment : path) {
+      if (segment.toString().startsWith("._")) {
         return true;
       }
     }

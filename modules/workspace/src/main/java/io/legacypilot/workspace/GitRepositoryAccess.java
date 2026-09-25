@@ -3,8 +3,12 @@ package io.legacypilot.workspace;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -150,6 +154,7 @@ public final class GitRepositoryAccess {
             .setNoCheckout(true)
             .call()) {
       git.checkout().setName(revision).setForced(true).call();
+      removeAppleDoubleFiles(target);
     } catch (GitAPIException exception) {
       throw new WorkspaceException("Unable to create managed Git workspace", exception);
     }
@@ -158,6 +163,7 @@ public final class GitRepositoryAccess {
   public static void initializeAndCommit(
       Path directory, String authorName, String authorEmail, String message) {
     try (var git = Git.init().setDirectory(directory.toFile()).call()) {
+      removeAppleDoubleFiles(directory);
       git.add().addFilepattern(".").call();
       git.commit()
           .setAllowEmpty(true)
@@ -166,12 +172,14 @@ public final class GitRepositoryAccess {
           .setCommitter(authorName, authorEmail)
           .setMessage(message)
           .call();
+      removeAppleDoubleFiles(directory);
     } catch (GitAPIException exception) {
       throw new WorkspaceException("Unable to create managed Git snapshot", exception);
     }
   }
 
   public static DiffSnapshot diff(Path workspace, int maximumCharacters) {
+    removeAppleDoubleFiles(workspace);
     try (var repository = open(workspace);
         var git = new Git(repository)) {
       var head = repository.resolve(Constants.HEAD + "^{tree}");
@@ -190,6 +198,9 @@ public final class GitRepositoryAccess {
         formatter.setContext(3);
         var entries = formatter.scan(oldTree, new FileTreeIterator(repository));
         for (var entry : entries) {
+          if (isPortableMetadata(displayPath(entry))) {
+            continue;
+          }
           var header = formatter.toFileHeader(entry);
           if (header.getPatchType() == org.eclipse.jgit.patch.FileHeader.PatchType.BINARY) {
             numstat.append("-\t-\t").append(displayPath(entry)).append('\n');
@@ -222,7 +233,7 @@ public final class GitRepositoryAccess {
           stats.text(),
           statuses.text(),
           patch.truncated() || stats.truncated() || statuses.truncated(),
-          List.copyOf(status.getUntracked()));
+          status.getUntracked().stream().filter(path -> !isPortableMetadata(path)).toList());
     } catch (IOException | GitAPIException exception) {
       throw new WorkspaceException("Unable to inspect workspace changes", exception);
     }
@@ -240,7 +251,45 @@ public final class GitRepositoryAccess {
     if (builder.getGitDir() == null) {
       throw new IOException("Git repository was not found: " + normalized);
     }
+    removeAppleDoubleFiles(builder.getGitDir().toPath());
     return builder.build();
+  }
+
+  /**
+   * Removes macOS AppleDouble companions that can appear on ExFAT drives. They contain filesystem
+   * metadata rather than project data; inside Git metadata some names still end in {@code .pack} or
+   * {@code .idx}, so JGit can otherwise mistake them for real objects.
+   */
+  public static void removeAppleDoubleFiles(Path root) {
+    if (!Files.exists(root)) {
+      return;
+    }
+    try {
+      Files.walkFileTree(
+          root,
+          new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes)
+                throws IOException {
+              var fileName = file.getFileName();
+              if (fileName != null && fileName.toString().startsWith("._")) {
+                Files.deleteIfExists(file);
+              }
+              return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException exception)
+                throws IOException {
+              if (exception instanceof NoSuchFileException) {
+                return FileVisitResult.CONTINUE;
+              }
+              throw exception;
+            }
+          });
+    } catch (IOException exception) {
+      throw new WorkspaceException("Unable to remove macOS metadata files", exception);
+    }
   }
 
   private static String displayPath(DiffEntry entry) {
@@ -261,10 +310,16 @@ public final class GitRepositoryAccess {
       codes.put(path, new char[] {'U', 'U'});
     }
     return codes.entrySet().stream()
-        .filter(entry -> !entry.getKey().equals(".legacypilot-workspace"))
+        .filter(entry -> !isPortableMetadata(entry.getKey()))
         .sorted(Map.Entry.comparingByKey())
         .map(entry -> new String(entry.getValue()) + " " + entry.getKey())
         .reduce("", (left, right) -> left + right + "\n");
+  }
+
+  private static boolean isPortableMetadata(String path) {
+    var fileName = Path.of(path).getFileName();
+    return path.equals(".legacypilot-workspace")
+        || (fileName != null && fileName.toString().startsWith("._"));
   }
 
   private static void apply(

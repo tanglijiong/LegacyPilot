@@ -35,6 +35,16 @@ class GitRepositoryAccessTest {
     assertTrue(GitRepositoryAccess.isClean(repository));
     assertTrue(GitRepositoryAccess.listPaths(repository, revision).contains("tracked.txt"));
 
+    var packDirectory = repository.resolve(".git/objects/pack");
+    Files.createDirectories(packDirectory);
+    var appleDoublePack = packDirectory.resolve("._pack-corrupt.pack");
+    var appleDoubleIndex = packDirectory.resolve("._pack-corrupt.idx");
+    Files.write(appleDoublePack, new byte[] {0, 1, 2});
+    Files.write(appleDoubleIndex, new byte[] {0, 1, 2});
+    assertEquals(revision, GitRepositoryAccess.resolveCommit(repository, "HEAD"));
+    assertFalse(Files.exists(appleDoublePack));
+    assertFalse(Files.exists(appleDoubleIndex));
+
     var blob = GitRepositoryAccess.readBlob(repository, revision, "tracked.txt", 100);
     assertTrue(blob.found());
     assertFalse(blob.symbolicLink());
@@ -49,13 +59,17 @@ class GitRepositoryAccessTest {
     Files.writeString(repository.resolve("tracked.txt"), "after\n");
     Files.writeString(repository.resolve("new.txt"), "one\ntwo\n");
     Files.writeString(repository.resolve(".legacypilot-workspace"), "run\n");
+    Files.write(repository.resolve("._new.txt"), new byte[] {0, 1, 2});
     var changes = GitRepositoryAccess.diff(repository, 1024 * 1024);
     assertTrue(changes.patch().contains("+after"));
     assertTrue(changes.numstat().contains("tracked.txt"));
     assertTrue(changes.status().contains("tracked.txt"));
     assertTrue(changes.status().contains("new.txt"));
     assertFalse(changes.status().contains(".legacypilot-workspace"));
+    assertFalse(changes.status().contains("._new.txt"));
     assertTrue(changes.untrackedPaths().contains("new.txt"));
+    assertFalse(changes.untrackedPaths().contains(".legacypilot-workspace"));
+    assertFalse(changes.untrackedPaths().contains("._new.txt"));
     assertFalse(changes.truncated());
     assertTrue(GitRepositoryAccess.diff(repository, 4).truncated());
     assertFalse(GitRepositoryAccess.isClean(repository));

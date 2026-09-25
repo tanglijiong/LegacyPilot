@@ -31,7 +31,10 @@ class GitDiffToolTest {
     Files.writeString(workspace.resolve(".legacypilot-workspace"), "run\n");
     var context = new ToolContext("run", workspace, Set.of(), false);
     var tool = new GitDiffTool();
-    assertTrue(tool.execute(context, MAPPER.createObjectNode()).path("status").asText().isBlank());
+    var metadataOnly = tool.execute(context, MAPPER.createObjectNode());
+    assertTrue(metadataOnly.path("diff").asText().isBlank());
+    assertTrue(metadataOnly.path("numstat").asText().isBlank());
+    assertTrue(metadataOnly.path("status").asText().isBlank());
 
     Files.writeString(file, "after\n");
     var output = tool.execute(context, MAPPER.createObjectNode());

@@ -357,9 +357,9 @@ public final class PortableMacLauncher {
     environment.put("LEGACY_PILOT_MAVEN_EXECUTABLE", maven.toString());
     environment.put("LEGACY_PILOT_SANDBOX_JAVA_HOME", javaHome.toString());
     environment.put("LEGACY_PILOT_CONTEXT_TOKEN_BUDGET", "650");
-    environment.put("LEGACY_PILOT_MAXIMUM_STEPS", "100");
-    environment.put("LEGACY_PILOT_MAXIMUM_RETRIES", "50");
-    environment.put("LEGACY_PILOT_MODEL_MAXIMUM_CORRECTIONS", "10");
+    environment.put("LEGACY_PILOT_MAXIMUM_STEPS", "24");
+    environment.put("LEGACY_PILOT_MAXIMUM_RETRIES", "8");
+    environment.put("LEGACY_PILOT_MODEL_MAXIMUM_CORRECTIONS", "4");
     environment.put(
         "LEGACY_PILOT_MODEL_BASE_URL", "http://127.0.0.1:" + MODEL_PORT + "/v1");
     environment.put("LEGACY_PILOT_MODEL", MODEL_ID);
@@ -369,7 +369,6 @@ public final class PortableMacLauncher {
             java.toString(),
             "--add-modules",
             "jdk.incubator.vector",
-            "-Dlegacypilot.maximum-identical-failures=50",
             "-jar",
             serverJar.toString()),
         environment);

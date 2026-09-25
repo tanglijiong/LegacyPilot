@@ -7,6 +7,7 @@ test.describe.configure({ mode: "serial" });
 async function ready(page: Page) {
   await page.goto("/");
   await expect(page.locator(".topbar")).toContainText("API 已连接");
+  await expect(page.getByRole("combobox", { name: "选择项目" }).locator("option:checked")).toHaveText("banking-demo");
   await expect(page.getByRole("button", { name: "新建任务" })).toBeEnabled();
 }
 

@@ -454,6 +454,17 @@ public final class AgentRuntime {
           return verifyReadOnly(
               request, checkpoint, readOnlyVerifier.parse(request, action.input()));
         } catch (IllegalArgumentException exception) {
+          var digest = ActionDigests.create("submit_result", action.input());
+          var repeated =
+              digest.equals(checkpoint.lastFailedDigest()) ? checkpoint.repeatedFailures() + 1 : 1;
+          if (repeated >= MAXIMUM_IDENTICAL_FAILURES) {
+            checkpoint =
+                terminal(
+                    checkpoint,
+                    RuntimeStatus.FAILED,
+                    "repeated invalid result submission: " + exception.getMessage());
+            return result(checkpoint, null);
+          }
           checkpoint =
               update(
                   checkpoint,
@@ -463,8 +474,8 @@ public final class AgentRuntime {
                   checkpoint.retries() + 1,
                   checkpoint.usage(),
                   null,
-                  "",
-                  0,
+                  digest,
+                  repeated,
                   "Submitted result is invalid: " + exception.getMessage());
           continue;
         }

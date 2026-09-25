@@ -485,6 +485,66 @@ class AgentRuntimeTest {
   }
 
   @Test
+  void bindsQualifiedMethodWhenModelInventsParameterDetailsForUniqueMember() throws Exception {
+    Files.createDirectories(workspace.resolve("src"));
+    Files.writeString(workspace.resolve("src/TransferService.java"), "void transfer() {}\n");
+    var symbol =
+        new SourceSymbol(
+            "method:transfer",
+            SymbolKind.METHOD,
+            "transfer",
+            "io.legacypilot.samples.banking.TransferService#transfer(String,BigDecimal):TransferRecord",
+            "transfer(String,BigDecimal):TransferRecord",
+            "src/TransferService.java",
+            new SourceRange(new SourcePosition(1, 1), new SourcePosition(1, 18)),
+            Set.of(),
+            Set.of(),
+            Set.of(),
+            "",
+            "void transfer() {}",
+            false);
+    var index =
+        new ProjectIndex(
+            ProjectIndex.CURRENT_SCHEMA_VERSION, "HEAD", List.of(symbol), List.of(), List.of());
+    var input = MAPPER.createObjectNode().put("summary", "grounded");
+    input
+        .putObject("sections")
+        .putArray("actors")
+        .addObject()
+        .put("claim", "The transfer operation applies the business rule.")
+        .put(
+            "symbol",
+            "io.legacypilot.samples.banking.TransferService#transfer(String,String,BigDecimal)");
+    input.putArray("unknowns");
+
+    var artifact =
+        new ReadOnlyArtifactVerifier(MAPPER)
+            .parse(request("qualified-member", 5, TaskMode.EXPLAIN, index), input);
+
+    assertEquals(1, artifact.evidence().size());
+    assertEquals(symbol.qualifiedName(), artifact.evidence().getFirst().symbol());
+  }
+
+  @Test
+  void keepsConceptualSectionClaimWithoutInventingSourceEvidence() throws Exception {
+    var input = MAPPER.createObjectNode().put("summary", "grounded");
+    input
+        .putObject("sections")
+        .putArray("actors")
+        .addObject()
+        .put("claim", "每日累计转账限额是一项待实现的业务规则。")
+        .put("symbol", "每日累计转账限额");
+    input.putArray("unknowns");
+
+    var artifact =
+        new ReadOnlyArtifactVerifier(MAPPER)
+            .parse(request("conceptual-section", 5, TaskMode.EXPLAIN, sourceIndex()), input);
+
+    assertEquals(List.of("每日累计转账限额是一项待实现的业务规则。"), artifact.sections().get("actors"));
+    assertTrue(artifact.evidence().isEmpty());
+  }
+
+  @Test
   void retriesWhenSubmittedEvidenceExcerptIsNotInTheSource() throws Exception {
     var invalidInput =
         submittedResult(TaskMode.ANALYZE, "TransferService enforces the rule").input();
@@ -505,6 +565,24 @@ class AgentRuntimeTest {
 
     assertEquals(RuntimeStatus.SUCCEEDED, result.checkpoint().status());
     assertEquals(1, result.checkpoint().retries());
+  }
+
+  @Test
+  void failsFastWhenModelRepeatsTheSameInvalidReadOnlyResult() throws Exception {
+    var invalidInput = MAPPER.createObjectNode().put("summary", "ungrounded");
+    invalidInput.putObject("sections").putArray("actors").addObject().put("claim", "");
+    invalidInput.putArray("unknowns");
+    var invalid = new AgentAction("SUBMIT_RESULT", "", invalidInput, "submit invalid result");
+    var models = new FakeModelGateway(List.of(plan(), invalid, invalid, invalid), MAPPER);
+    var runtime =
+        runtime(models, new InMemoryCheckpointStore(), new InMemoryApprovalStore(), gitDiffTool());
+
+    var result =
+        runtime.execute(request("invalid-repeat-run", 10, TaskMode.EXPLAIN, sourceIndex()));
+
+    assertEquals(RuntimeStatus.FAILED, result.checkpoint().status());
+    assertTrue(result.checkpoint().observation().contains("repeated invalid result submission"));
+    assertEquals(2, result.checkpoint().retries());
   }
 
   @Test

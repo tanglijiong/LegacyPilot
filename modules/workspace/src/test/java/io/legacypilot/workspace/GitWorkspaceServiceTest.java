@@ -119,9 +119,14 @@ class GitWorkspaceServiceTest {
     var uploaded =
         service.inspectDirectory(
             "selected-folder",
-            List.of(new DirectorySnapshotFile("README.txt", "offline\n".getBytes())));
+            List.of(
+                new DirectorySnapshotFile("README.txt", "offline\n".getBytes()),
+                new DirectorySnapshotFile("._README.txt", new byte[] {0, 1, 2})));
     assertEquals("LOCAL_DIRECTORY", uploaded.sourceKind());
     assertEquals("offline", git(Path.of(uploaded.repositoryPath()), "show", "HEAD:README.txt"));
+    assertFalse(
+        git(Path.of(uploaded.repositoryPath()), "ls-tree", "-r", "--name-only", "HEAD")
+            .contains("._"));
   }
 
   @Test

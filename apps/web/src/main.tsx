@@ -203,9 +203,9 @@ function StatusDot({ task }: { task: DemoTask }) {
 
 function projectName(project?: ApiProject) {
   if (!project) return "尚未选择项目";
-  if (project.source.startsWith("directory://")) {
-    return project.source.split("/").at(-1) || "本地目录";
-  }
+  const source = project.source.replace(/[\\/]+$/, "");
+  const sourceName = source.split(/[\\/]/).at(-1)?.replace(/\.git$/, "");
+  if (sourceName && !/^[0-9a-f]{64}$/.test(sourceName)) return sourceName;
   const segments = project.repositoryPath.replace(/\/$/, "").split("/");
   return segments.at(-1) || project.source;
 }
@@ -585,7 +585,11 @@ function App() {
   }, [selected?.conversationId, conversationTasks.length]);
 
   const chooseProject = (id: string) => { if (id === "__remove_current_project__") { void removeCurrentProject(); return; } sessionStorage.setItem(ACTIVE_PROJECT_KEY, id); setSelectedEvidence(undefined); void load(id); };
-  const openComposer = (prompt = "分析每日累计转账限额应该怎么实现，会影响哪些组件？") => { setComposerPrompt(prompt); setComposerOpen(true); };
+  const openComposer = (prompt = "分析每日累计转账限额应该怎么实现，会影响哪些组件？") => {
+    setSidebarOpen(false);
+    setComposerPrompt(prompt);
+    setComposerOpen(true);
+  };
   const submit = async (mode: TaskMode, prompt: string, conversationId?: string) => {
     if (!project) return;
     setSubmitting(true);
