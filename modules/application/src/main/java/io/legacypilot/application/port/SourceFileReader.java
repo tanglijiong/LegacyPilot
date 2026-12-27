@@ -7,6 +7,10 @@ public interface SourceFileReader {
 
   SourceSnippet read(Project project, SourceReadRequest request);
 
+  default java.util.List<String> paths(Project project) {
+    return java.util.List.of();
+  }
+
   record SourceReadRequest(
       String revision,
       String path,

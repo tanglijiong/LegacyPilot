@@ -1,8 +1,10 @@
 package io.legacypilot.server.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +18,9 @@ import io.legacypilot.application.port.WorkspaceService;
 import io.legacypilot.application.service.GetProjectUseCase;
 import io.legacypilot.application.service.GetRunStatusUseCase;
 import io.legacypilot.application.service.GetTaskUseCase;
+import io.legacypilot.domain.conversation.ConversationTurn;
+import io.legacypilot.domain.library.ProjectLibrary;
+import io.legacypilot.domain.library.ProjectLibrary.Snapshot;
 import io.legacypilot.domain.project.GitRevision;
 import io.legacypilot.domain.project.Project;
 import io.legacypilot.domain.project.ProjectId;
@@ -32,6 +37,7 @@ import io.legacypilot.domain.task.TaskMode;
 import io.legacypilot.model.ModelUsage;
 import io.legacypilot.observability.ReportStore;
 import io.legacypilot.observability.RunReport;
+import io.legacypilot.persistence.JdbcConversationRepository;
 import io.legacypilot.runtime.AgentCheckpoint;
 import io.legacypilot.runtime.AgentRunRequest;
 import io.legacypilot.runtime.AgentRuntime;
@@ -122,6 +128,213 @@ class RunExecutionServiceTest {
     verify(runtime).execute(request.capture());
     assertEquals(TaskMode.ANALYZE, request.getValue().mode());
     verify(securityContexts).recordInitiator("run-1", "developer-a");
+  }
+
+  @Test
+  void fixesAutoMaterialsBeforePreparingIndependentExecution() {
+    fixture();
+    var library = mock(ProjectLibraryService.class);
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "library", library);
+    var snapshot = materials();
+    when(library.snapshot("RUN", "run-1")).thenReturn(Optional.empty());
+    when(library.recall(
+            "project-1",
+            "RUN",
+            "run-1",
+            "make a safe change",
+            ProjectLibrary.Selection.auto(),
+            3_000,
+            false))
+        .thenReturn(snapshot);
+    when(runtime.execute(any())).thenReturn(result(RuntimeStatus.SUCCEEDED));
+
+    service.execute("run-1", "developer-a");
+
+    var prepared = ArgumentCaptor.forClass(AgentRunRequest.class);
+    verify(runtime).prepare(prepared.capture());
+    assertEquals(snapshot, prepared.getValue().librarySnapshot());
+    assertEquals(true, prepared.getValue().librarySnapshotRequired());
+  }
+
+  @Test
+  void reusesExistingRunSnapshotInsteadOfRetrievingUpdatedMaterials() {
+    fixture();
+    var library = mock(ProjectLibraryService.class);
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "library", library);
+    when(library.snapshot("RUN", "run-1")).thenReturn(Optional.of(materials()));
+    when(runtime.execute(any())).thenReturn(result(RuntimeStatus.SUCCEEDED));
+
+    service.execute("run-1", "developer-a");
+
+    verify(library, never())
+        .recall(
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            org.mockito.ArgumentMatchers.anyInt(),
+            org.mockito.ArgumentMatchers.anyBoolean());
+    var prepared = ArgumentCaptor.forClass(AgentRunRequest.class);
+    verify(runtime).prepare(prepared.capture());
+    assertEquals(materials().digest(), prepared.getValue().librarySnapshot().digest());
+  }
+
+  @Test
+  void conversationExecutionUsesTheTurnSnapshotInsteadOfRetrievingAgain() {
+    fixture();
+    var conversations = mock(JdbcConversationRepository.class);
+    var library = mock(ProjectLibraryService.class);
+    var turn = mock(ConversationTurn.class);
+    when(turn.id()).thenReturn("turn-1");
+    when(conversations.byTask("task-1")).thenReturn(Optional.of(turn));
+    when(library.snapshot("RUN", "run-1")).thenReturn(Optional.empty());
+    when(library.bindRun("project-1", "turn-1", "run-1")).thenReturn(materials());
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "library", library);
+    org.springframework.test.util.ReflectionTestUtils.setField(
+        service, "conversations", conversations);
+    when(runtime.execute(any())).thenReturn(result(RuntimeStatus.SUCCEEDED));
+
+    service.execute("run-1", "developer-a");
+
+    var prepared = ArgumentCaptor.forClass(AgentRunRequest.class);
+    verify(runtime).prepare(prepared.capture());
+    assertEquals(materials(), prepared.getValue().librarySnapshot());
+    verify(library, never())
+        .recall(
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            org.mockito.ArgumentMatchers.anyInt(),
+            org.mockito.ArgumentMatchers.anyBoolean());
+  }
+
+  @Test
+  void conversationExecutionBindsTheTurnSnapshotAndStopsIfItIsMissing() {
+    fixture();
+    var conversations = mock(JdbcConversationRepository.class);
+    var library = mock(ProjectLibraryService.class);
+    var turn = mock(ConversationTurn.class);
+    when(turn.id()).thenReturn("turn-1");
+    when(conversations.byTask("task-1")).thenReturn(Optional.of(turn));
+    when(library.snapshot("RUN", "run-1")).thenReturn(Optional.empty());
+    when(library.bindRun("project-1", "turn-1", "run-1"))
+        .thenThrow(new IllegalStateException("required turn materials are missing"));
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "library", library);
+    org.springframework.test.util.ReflectionTestUtils.setField(
+        service, "conversations", conversations);
+
+    assertThrows(IllegalStateException.class, () -> service.execute("run-1", "developer-a"));
+
+    verify(library).bindRun("project-1", "turn-1", "run-1");
+    verify(library, never())
+        .recall(
+            any(),
+            any(),
+            any(),
+            any(),
+            any(),
+            org.mockito.ArgumentMatchers.anyInt(),
+            org.mockito.ArgumentMatchers.anyBoolean());
+    verify(runtime, never()).prepare(any());
+    verify(runtime, never()).execute(any());
+  }
+
+  private static Snapshot materials() {
+    var unsigned =
+        new Snapshot(
+            "RUN",
+            "run-1",
+            "project-1",
+            "OFF",
+            ProjectLibrary.Selection.off(),
+            "make a safe change",
+            List.of(),
+            List.of(),
+            3_000,
+            0,
+            List.of(),
+            "",
+            NOW,
+            "disabled by user");
+    return new Snapshot(
+        unsigned.ownerType(),
+        unsigned.ownerId(),
+        unsigned.projectId(),
+        unsigned.status(),
+        unsigned.selection(),
+        unsigned.query(),
+        unsigned.versions(),
+        unsigned.chunks(),
+        unsigned.tokenBudget(),
+        unsigned.tokens(),
+        unsigned.omissions(),
+        ProjectLibrary.snapshotDigest(unsigned),
+        unsigned.createdAt(),
+        unsigned.reason());
+  }
+
+  @Test
+  void explicitDocumentRequirementCannotProceedWithAnEmptyOrDisabledSnapshot() {
+    var fixture = fixture();
+    var task =
+        new Task(
+            fixture.task().id(),
+            fixture.task().projectId(),
+            fixture.task().mode(),
+            new Requirement("请按接口规范分析转账流程"),
+            fixture.task().acceptanceCriteria(),
+            NOW);
+    when(getTask.get("task-1")).thenReturn(task);
+    var library = mock(ProjectLibraryService.class);
+    when(library.snapshot("RUN", "run-1")).thenReturn(Optional.of(materials()));
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "library", library);
+
+    assertThrows(IllegalStateException.class, () -> service.execute("run-1", "developer-a"));
+
+    verify(runtime, never()).prepare(any());
+    verify(runtime, never()).execute(any());
+  }
+
+  @Test
+  void latestDocumentRequirementChecksLatestUploadBeforePlanning() {
+    var fixture = fixture();
+    var task =
+        new Task(
+            fixture.task().id(),
+            fixture.task().projectId(),
+            fixture.task().mode(),
+            new Requirement("请依据最新接口规范分析转账限制"),
+            fixture.task().acceptanceCriteria(),
+            NOW);
+    when(getTask.get("task-1")).thenReturn(task);
+    var library = mock(ProjectLibraryService.class);
+    when(library.snapshot("RUN", "run-1")).thenReturn(Optional.empty());
+    when(library.recall(
+            "project-1",
+            "RUN",
+            "run-1",
+            task.requirement().text(),
+            ProjectLibrary.Selection.auto(),
+            3_000,
+            true))
+        .thenThrow(new IllegalStateException("最新上传版本仍在解析"));
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "library", library);
+
+    assertThrows(IllegalStateException.class, () -> service.execute("run-1", "developer-a"));
+
+    verify(library)
+        .recall(
+            "project-1",
+            "RUN",
+            "run-1",
+            task.requirement().text(),
+            ProjectLibrary.Selection.auto(),
+            3_000,
+            true);
+    verify(runtime, never()).prepare(any());
   }
 
   @Test

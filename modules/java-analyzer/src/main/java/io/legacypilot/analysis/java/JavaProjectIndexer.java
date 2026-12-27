@@ -40,6 +40,7 @@ import java.util.UUID;
 public final class JavaProjectIndexer {
 
   private static final Set<String> SOURCE_ROOT_MARKERS = Set.of("main", "test");
+
   private final JavaParser parser;
 
   public JavaProjectIndexer() {
@@ -72,6 +73,20 @@ public final class JavaProjectIndexer {
     problems.sort(Comparator.comparing(IndexProblem::path).thenComparingInt(IndexProblem::line));
     return new ProjectIndex(
         ProjectIndex.CURRENT_SCHEMA_VERSION, revision, symbols, edges, problems);
+  }
+
+  public List<SourceSymbol> indexSource(String path, String content) {
+    var symbols = new ArrayList<SourceSymbol>();
+    parser
+        .parse(content)
+        .getResult()
+        .ifPresent(
+            unit ->
+                extractSymbols(
+                    new IndexedUnit(path, isTestSource(path), unit),
+                    symbols,
+                    new IdentityHashMap<>()));
+    return List.copyOf(symbols);
   }
 
   private void parse(
@@ -593,6 +608,7 @@ public final class JavaProjectIndexer {
   private record IndexedUnit(String path, boolean testSource, CompilationUnit unit) {}
 
   private static final class SymbolResolver {
+
     private final Map<String, List<SourceSymbol>> byName = new HashMap<>();
 
     private SymbolResolver(List<SourceSymbol> symbols) {

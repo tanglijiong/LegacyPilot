@@ -20,6 +20,12 @@ if [ ! -f "${e2e_server_jar}" ]; then
   "${e2e_repo_root}/mvnw" -q -f "${e2e_repo_root}/pom.xml" -pl apps/server -am package -DskipTests
 fi
 
+# Pin the binary for this runtime, including restarts, while developers rebuild target/.
+e2e_runtime_jar="${e2e_runtime_root}/server.jar"
+if [ ! -f "${e2e_runtime_jar}" ]; then
+  cp "${e2e_server_jar}" "${e2e_runtime_jar}"
+fi
+
 exec env \
   SERVER_PORT="18080" \
   SPRING_PROFILES_ACTIVE=demo \
@@ -34,4 +40,4 @@ exec env \
   LEGACY_PILOT_MAXIMUM_RETRIES="${LEGACY_PILOT_MAXIMUM_RETRIES:-2}" \
   LEGACY_PILOT_MODEL_BASE_URL="http://127.0.0.1:12435/v1" \
   LOGGING_FILE_NAME="${e2e_output}/server.log" \
-  java -jar "${e2e_server_jar}"
+  java -jar "${e2e_runtime_jar}"

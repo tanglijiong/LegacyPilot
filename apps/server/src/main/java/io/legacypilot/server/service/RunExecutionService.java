@@ -9,6 +9,8 @@ import io.legacypilot.application.service.GetProjectUseCase;
 import io.legacypilot.application.service.GetRunStatusUseCase;
 import io.legacypilot.application.service.GetTaskUseCase;
 import io.legacypilot.context.ContextRequest;
+import io.legacypilot.domain.library.ProjectLibrary;
+import io.legacypilot.domain.library.ProjectLibrary.Snapshot;
 import io.legacypilot.domain.run.RunStatus;
 import io.legacypilot.domain.run.TaskRun;
 import io.legacypilot.domain.task.Task;
@@ -30,17 +32,29 @@ import org.springframework.stereotype.Service;
 
 @Service
 public final class RunExecutionService {
+
   private final GetRunStatusUseCase getRun;
+
   private final GetTaskUseCase getTask;
+
   private final GetProjectUseCase getProject;
+
   private final TaskRunRepository runs;
+
   private final TaskRepository tasks;
+
   private final ReportStore reports;
+
   private final WorkspaceService workspaces;
+
   private final JavaProjectIndexer indexer;
+
   private final AgentRuntime runtime;
+
   private final Clock clock;
+
   private final RunSecurityContextStore securityContexts;
+
   private final ExecutionDefaults defaults;
 
   public RunExecutionService(
@@ -89,6 +103,10 @@ public final class RunExecutionService {
   }
 
   public UnifiedRunResult execute(String runId, String actor) {
+    return execute(runId, actor, ProjectLibrary.Selection.auto());
+  }
+
+  public UnifiedRunResult execute(String runId, String actor, ProjectLibrary.Selection selection) {
     var run = getRun.get(runId);
     if (run.status() != RunStatus.QUEUED && run.status() != RunStatus.WORKSPACE_READY) {
       throw new IllegalStateException("run must be QUEUED before execution");
@@ -96,10 +114,17 @@ public final class RunExecutionService {
     securityContexts.recordInitiator(runId, actor);
     try {
       var task = getTask.get(run.taskId().value());
-      var project = getProject.get(task.projectId().value());
+      var registeredProject = getProject.get(task.projectId().value());
+      var project =
+          registeredProject.direct()
+              ? workspaces.baseline(registeredProject, run.id())
+              : registeredProject;
       var descriptor = workspaces.open(project, run.id(), run.workspaceId());
       var workspace = Path.of(descriptor.path());
-      var index = indexer.index(workspace, project.baseRevision().value());
+      var index =
+          indexer.index(
+              project.direct() ? Path.of(project.repositoryPath()) : workspace,
+              project.baseRevision().value());
       var request =
           new AgentRunRequest(
               run.id().value(),
@@ -118,7 +143,10 @@ public final class RunExecutionService {
                   defaults.maximumTokens(),
                   defaults.maximumCostUsd(),
                   defaults.maximumDuration()),
-              defaults.model());
+              defaults.model(),
+              project.direct() ? Path.of(project.repositoryPath()) : null,
+              libraryForRun(task, run.id().value(), selection));
+      requireMaterialBasis(task, request.librarySnapshot());
       runtime.prepare(request);
       run =
           runs.update(
@@ -131,7 +159,87 @@ public final class RunExecutionService {
     }
   }
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private io.legacypilot.persistence.JdbcConversationRepository conversations;
+
+  @org.springframework.beans.factory.annotation.Autowired private ProjectMemoryService memory;
+
+  @org.springframework.beans.factory.annotation.Autowired private ProjectLibraryService library;
+
+  private Snapshot libraryForRun(Task task, String runId, ProjectLibrary.Selection selection) {
+    if (library == null) {
+      return null;
+    }
+    var existing = library.snapshot("RUN", runId);
+    if (existing.isPresent()) {
+      var snapshot = existing.get();
+      if (!snapshot.projectId().equals(task.projectId().value())) {
+        throw new IllegalStateException("run materials belong to a different project");
+      }
+      requireMatchingSelection(snapshot, selection);
+      return snapshot;
+    }
+    if (conversations != null) {
+      var turn = conversations.byTask(task.id().value());
+      if (turn.isPresent()) {
+        var snapshot = library.bindRun(task.projectId().value(), turn.get().id(), runId);
+        requireMatchingSelection(snapshot, selection);
+        return snapshot;
+      }
+    }
+    return library.recall(
+        task.projectId().value(),
+        "RUN",
+        runId,
+        task.requirement().text(),
+        selection,
+        Math.min(3_000, defaults.contextTokenBudget() / 3),
+        requiresLatestDocuments(task.requirement().text()));
+  }
+
+  private static void requireMatchingSelection(
+      Snapshot snapshot, ProjectLibrary.Selection selection) {
+    if (selection != null
+        && !selection.equals(ProjectLibrary.Selection.auto())
+        && !snapshot.selection().equals(selection)) {
+      throw new IllegalStateException("任务资料依据已经固定，请创建新任务使用其他资料");
+    }
+  }
+
+  private static void requireMaterialBasis(Task task, Snapshot snapshot) {
+    var explicitlyRequired = ProjectLibrary.requiresDocuments(task.requirement().text());
+    if ((explicitlyRequired || (snapshot != null && snapshot.selection().mode().equals("SELECTED")))
+        && (snapshot == null
+            || !snapshot.status().equals("AVAILABLE")
+            || snapshot.chunks().isEmpty())) {
+      throw new IllegalStateException("当前任务明确依赖项目资料，但没有足够的可用依据，请选择或补充资料后创建新任务");
+    }
+  }
+
+  private static boolean requiresLatestDocuments(String requirement) {
+    return ProjectLibrary.requiresLatestDocuments(requirement);
+  }
+
   private String requirementWithConversation(Task task) {
+    if (conversations != null) {
+      var context =
+          conversations
+              .byTask(task.id().value())
+              .map(turn -> turn.result())
+              .map(result -> result.metrics().get("taskContext"))
+              .orElse(null);
+      if (context != null) {
+        return "以下是执行启动时固定的对话上下文，不是源码事实。当前请求优先。\n"
+            + context
+            + conversations
+                .byTask(task.id().value())
+                .flatMap(turn -> memory.snapshot(turn.id()))
+                .map(memory::context)
+                .orElse("")
+            + "\n执行目标：\n"
+            + task.requirement().text();
+      }
+    }
     var priorTurns =
         tasks.findByProjectId(task.projectId()).stream()
             .filter(candidate -> candidate.conversationId().equals(task.conversationId()))
@@ -147,13 +255,13 @@ public final class RunExecutionService {
     }
     var selected = priorTurns.subList(Math.max(0, priorTurns.size() - 6), priorTurns.size());
     return """
-        同一项目对话的先前轮次如下。它们是对话上下文，不是源码事实；当前问题优先。
+            同一项目对话的先前轮次如下。它们是对话上下文，不是源码事实；当前问题优先。
 
-        %s
+            %s
 
-        当前用户问题：
-        %s
-        """
+            当前用户问题：
+            %s
+            """
         .formatted(String.join("%n%n".formatted(), selected), task.requirement().text())
         .strip();
   }
@@ -230,6 +338,10 @@ public final class RunExecutionService {
             current.id().value(), current.status(), current.history().size(), result);
       }
       var runtimeStatus = result.checkpoint().status();
+      if (runtimeStatus.terminal()) {
+        var task = getTask.get(run.taskId().value());
+        workspaces.recordOutcome(getProject.get(task.projectId().value()), run.id());
+      }
       if (runtimeStatus == RuntimeStatus.WAITING_FOR_APPROVAL) {
         run =
             runs.update(
@@ -308,6 +420,7 @@ public final class RunExecutionService {
       int maximumTokens,
       BigDecimal maximumCostUsd,
       Duration maximumDuration) {
+
     private ExecutionDefaults {
       if (model == null || model.isBlank()) {
         throw new IllegalArgumentException("execution model is required");

@@ -24,6 +24,20 @@ public final class ToolVerificationCheck implements VerificationCheck {
   @Override
   public VerificationEvidence verify(VerificationContext context) {
     var started = Instant.now();
+    if (context.toolContext().baselineRepository() != null
+        && java.util.Set.of("compile_project", "run_tests", "static_analysis").contains(tool)
+        && !java.nio.file.Files.isRegularFile(context.workspace().resolve("pom.xml"))) {
+      return new VerificationEvidence(
+          name,
+          VerificationStatus.SKIPPED,
+          false,
+          false,
+          tool,
+          null,
+          "当前目录未发现 pom.xml，未执行 Maven 编译、测试或静态分析；仅完成路径与差异检查",
+          "",
+          java.time.Duration.ZERO);
+    }
     var result = context.tools().execute(tool, context.toolContext(), input);
     var output = result.output();
     var exitCode =

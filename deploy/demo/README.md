@@ -32,8 +32,9 @@ LEGACY_PILOT_DEMO_WEB_PORT=5174 \
 4. 自动注册固定 revision 的 Banking Demo 项目；
 5. 将数据库、Agent 状态、worktree 和日志保存在 `.legacy-pilot-demo`。
 
-演示入口默认把检索上下文限制为 2,000 个保守估算 token，以适配 Docker Model Runner
-的本地上下文窗口；可通过 `LEGACY_PILOT_CONTEXT_TOKEN_BUDGET` 显式调整。
+演示入口默认使用 12,000 个估算 token 的统一上下文预算，包含指令、历史、源码、记忆、
+项目资料和输出预留。源码与资料按剩余空间裁剪，不再沿用仅限制源码片段的 650 token
+默认值。可通过 `LEGACY_PILOT_CONTEXT_TOKEN_BUDGET` 显式调整，但需要为指令和输出留出空间。
 
 停止后再次启动不会删除任务。临时身份每次服务启动都会更换，只存在于服务内存和当前浏览器标签页。
 
@@ -64,3 +65,16 @@ LEGACY_PILOT_DEMO_WEB_PORT=5174 \
 - 生产默认仍为 deny-all，银行部署仍使用 OIDC；
 - 演示源码是独立快照；接入其他 dirty repository 时只固定并分析已提交 revision，未提交内容不会复制到受管 workspace；
 - 设置 `LEGACY_PILOT_DEMO_SKIP_MODEL_CHECK=true` 只能用于查看界面，此时真实 Agent 任务会因没有可用模型而失败。
+
+## 项目资料与模型窗口
+
+资料问答及源码联合对照需要让应用输入预算与模型服务的实际窗口匹配。演示默认 `LEGACY_PILOT_CONTEXT_TOKEN_BUDGET=12000` 是合计输入估算，不会自动修改 Docker Model Runner 的配置。2026-10-23 实测中，原 4096 窗口在联合问题上返回 context exceeded；完整对照在固定 16384 窗口下运行。
+
+如需复现实测，可在没有其他任务使用该模型时，先卸载运行实例，再配置窗口；这不删除模型文件：
+
+```bash
+docker model unload hf.co/bartowski/deepseek-coder-v2-lite-instruct-gguf:q4_k_m
+docker model configure --context-size 16384 hf.co/bartowski/deepseek-coder-v2-lite-instruct-gguf:q4_k_m
+```
+
+应按实际模型和可用内存选择窗口并留出输出空间，估算输入不等于精确 tokenizer 计数。源码与资料比较的质量、未知回答和工具执行仍有未达标项，见 [第二阶段验收](../../docs/evidence/library/phase2/README.md)。当前 `.docx` 与文本 PDF 另需 [已验证的解析环境](../../docs/PROJECT_LIBRARY_FORMATS.md)。

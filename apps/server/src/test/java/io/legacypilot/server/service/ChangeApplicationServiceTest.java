@@ -104,7 +104,9 @@ class ChangeApplicationServiceTest {
                         "Added.txt", "ADDED", 1, 0, false, List.of(), "")),
                 List.of(),
                 null,
-                false));
+                false,
+                "ISOLATED",
+                workspace.toString()));
     service =
         new ChangeApplicationService(
             getRun,

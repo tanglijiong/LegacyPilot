@@ -45,8 +45,14 @@ public final class ApplyPatchTool implements AgentTool {
           Set.of());
 
   private final List<String> writableGlobs;
+  private final List<String> directWritableGlobs;
 
   public ApplyPatchTool(List<String> writableGlobs) {
+    this(writableGlobs, List.of("**"));
+  }
+
+  public ApplyPatchTool(List<String> writableGlobs, List<String> directWritableGlobs) {
+    this.directWritableGlobs = List.copyOf(directWritableGlobs);
     this.writableGlobs = List.copyOf(writableGlobs);
     if (writableGlobs.isEmpty()) {
       throw new IllegalArgumentException("At least one writable glob is required");
@@ -61,7 +67,9 @@ public final class ApplyPatchTool implements AgentTool {
   @Override
   public JsonNode execute(ToolContext context, JsonNode input) {
     var relative = input.path("path").asText();
-    if (!allowed(relative)) {
+    if (!allowed(
+            relative, context.baselineRepository() == null ? writableGlobs : directWritableGlobs)
+        || (context.baselineRepository() != null && protectedDirectPath(relative))) {
       throw new ToolFailureException(
           ToolErrorCode.PATH_VIOLATION, "Patch target is outside configured writable globs");
     }
@@ -71,6 +79,25 @@ public final class ApplyPatchTool implements AgentTool {
       if (!PatchSupport.sha256(current).equals(input.path("expectedSha256").asText())) {
         throw new ToolFailureException(
             ToolErrorCode.PATCH_CONFLICT, "Patch context no longer matches the workspace file");
+      }
+      if (context.baselineRepository() != null) {
+        var directory =
+            context
+                .baselineRepository()
+                .resolve(".git")
+                .resolve("legacypilot-backups")
+                .resolve(context.runId());
+        Files.createDirectories(directory);
+        var digest = PatchSupport.sha256(relative + "\n" + current);
+        var backup = directory.resolve(digest + ".json");
+        var record =
+            MAPPER
+                .createObjectNode()
+                .put("path", relative)
+                .put("existed", Files.exists(path))
+                .put("content", current)
+                .put("sha256", PatchSupport.sha256(current));
+        Files.writeString(backup, MAPPER.writeValueAsString(record), StandardCharsets.UTF_8);
       }
       var ranged = input.has("startLine") || input.has("endLine");
       if (ranged && (!input.has("startLine") || !input.has("endLine"))) {
@@ -91,6 +118,18 @@ public final class ApplyPatchTool implements AgentTool {
       var temporary = Files.createTempFile(parent, ".legacypilot-patch-", ".tmp");
       try {
         Files.writeString(temporary, replacement, StandardCharsets.UTF_8);
+        if (Files.exists(path) && Files.getFileStore(path).supportsFileAttributeView("posix")) {
+          Files.setPosixFilePermissions(temporary, Files.getPosixFilePermissions(path));
+        }
+        if (context.baselineRepository() != null) {
+          var latest =
+              Files.isRegularFile(path) ? Files.readString(path, StandardCharsets.UTF_8) : "";
+          if (!latest.equals(current)) {
+            throw new ToolFailureException(
+                ToolErrorCode.PATCH_CONFLICT,
+                "File changed while preparing the patch; re-read it before retrying");
+          }
+        }
         Files.move(
             temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
       } finally {
@@ -109,9 +148,37 @@ public final class ApplyPatchTool implements AgentTool {
     }
   }
 
-  private boolean allowed(String relative) {
+  private static boolean protectedDirectPath(String relative) {
+    for (var part : java.nio.file.Path.of(relative)) {
+      var name = part.toString();
+      if (Set.of(
+                  ".git",
+                  ".legacy-pilot",
+                  "node_modules",
+                  "target",
+                  "build",
+                  "dist",
+                  "vendor",
+                  ".venv",
+                  "venv",
+                  "__pycache__",
+                  ".gradle",
+                  ".idea",
+                  ".next")
+              .contains(name)
+          || name.equals(".env")
+          || name.startsWith(".env.")
+          || name.endsWith(".pem")
+          || name.endsWith(".key")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static boolean allowed(String relative, List<String> globs) {
     var path = java.nio.file.Path.of(relative).normalize();
-    return writableGlobs.stream()
+    return globs.stream()
         .anyMatch(
             glob -> {
               if (glob.endsWith("/**")) {

@@ -117,8 +117,33 @@ public class LegacyPilotCoreConfiguration {
   }
 
   @Bean
-  ProjectRepository projectRepository(JdbcClient jdbc) {
-    return new JdbcProjectRepository(jdbc);
+  ProjectRepository projectRepository(JdbcClient jdbc, DataSource dataSource) {
+    return new JdbcProjectRepository(
+        jdbc,
+        new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource)));
+  }
+
+  @Bean
+  io.legacypilot.persistence.JdbcConversationRepository conversationRepository(
+      JdbcClient jdbc, ObjectMapper mapper, DataSource dataSource, Clock clock) {
+    return new io.legacypilot.persistence.JdbcConversationRepository(
+        jdbc,
+        mapper,
+        new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource)),
+        clock);
+  }
+
+  @Bean
+  io.legacypilot.application.port.ProjectMemoryRepository projectMemoryRepository(
+      JdbcClient jdbc, ObjectMapper mapper, DataSource dataSource, Clock clock) {
+    return new io.legacypilot.persistence.JdbcProjectMemoryRepository(
+        jdbc,
+        mapper,
+        new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource)),
+        clock);
   }
 
   @Bean
@@ -148,8 +173,9 @@ public class LegacyPilotCoreConfiguration {
   @Bean
   SourceFileReader sourceFileReader(
       @Value("${legacy-pilot.source.max-file-bytes:1048576}") long maxFileBytes,
-      @Value("${legacy-pilot.workspace.command-timeout:30s}") Duration timeout) {
-    return new GitSourceFileReader(maxFileBytes, timeout);
+      @Value("${legacy-pilot.workspace.command-timeout:30s}") Duration timeout,
+      WorkspaceService workspaces) {
+    return new GitSourceFileReader(maxFileBytes, timeout).withWorkspaces(workspaces);
   }
 
   @Bean
@@ -186,8 +212,12 @@ public class LegacyPilotCoreConfiguration {
 
   @Bean
   CreateTaskUseCase createTaskUseCase(
-      ProjectRepository projects, TaskRepository tasks, IdGenerator ids, Clock clock) {
-    return new CreateTaskUseCase(projects, tasks, ids, clock);
+      ProjectRepository projects,
+      TaskRepository tasks,
+      IdGenerator ids,
+      Clock clock,
+      io.legacypilot.persistence.JdbcConversationRepository conversations) {
+    return new CreateTaskUseCase(projects, tasks, ids, clock).withConversations(conversations);
   }
 
   @Bean
@@ -208,8 +238,10 @@ public class LegacyPilotCoreConfiguration {
       TaskRunRepository runs,
       WorkspaceService workspaces,
       IdGenerator ids,
-      Clock clock) {
-    return new StartRunUseCase(projects, tasks, runs, workspaces, ids, clock);
+      Clock clock,
+      io.legacypilot.persistence.JdbcConversationRepository conversations) {
+    return new StartRunUseCase(projects, tasks, runs, workspaces, ids, clock)
+        .withConversations(conversations);
   }
 
   @Bean
@@ -277,8 +309,9 @@ public class LegacyPilotCoreConfiguration {
 
   @Bean
   ApplyPatchTool applyPatchTool(
-      @Value("${legacy-pilot.tools.writable-globs:src/**,pom.xml}") List<String> writableGlobs) {
-    return new ApplyPatchTool(writableGlobs);
+      @Value("${legacy-pilot.tools.writable-globs:src/**,pom.xml}") List<String> writableGlobs,
+      @Value("${legacy-pilot.tools.direct-writable-globs:**}") List<String> directWritableGlobs) {
+    return new ApplyPatchTool(writableGlobs, directWritableGlobs);
   }
 
   @Bean

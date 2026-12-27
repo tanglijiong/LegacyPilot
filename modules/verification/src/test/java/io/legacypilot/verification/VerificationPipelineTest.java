@@ -27,6 +27,25 @@ class VerificationPipelineTest {
   @TempDir Path workspace;
 
   @Test
+  void plainDirectDirectoryExplicitlySkipsUnconfiguredMavenChecksWhileLegacyStillRequiresThem() {
+    var legacy = context(tool("compile_project", "BUILD SUCCESS"));
+    var check =
+        new ToolVerificationCheck(
+            "compile", "compile_project", MAPPER.createObjectNode(), true, true);
+    var direct =
+        new VerificationContext(
+            workspace,
+            new ToolContext("direct", workspace, Set.of(), true, workspace),
+            legacy.tools());
+    var skipped = check.verify(direct);
+    assertEquals(VerificationStatus.SKIPPED, skipped.status());
+    assertFalse(skipped.required());
+    assertTrue(skipped.summary().contains("未执行"));
+    assertEquals(VerificationStatus.PASSED, check.verify(legacy).status());
+    assertTrue(check.verify(legacy).required());
+  }
+
+  @Test
   void parsesBuildEvidenceAndRequiredChecks() {
     var output = "Tests run: 4, Failures: 0, Errors: 0, Skipped: 1\nBUILD SUCCESS\ncoverage 91.5%";
     var pipeline =

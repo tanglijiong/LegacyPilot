@@ -4,10 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.legacypilot.application.error.ResourceNotFoundException;
 import io.legacypilot.application.execution.RunExecutionCommand;
+import io.legacypilot.domain.library.ProjectLibrary.Selection;
 import io.legacypilot.observability.ReportStore;
 import io.legacypilot.observability.RunReport;
 import io.legacypilot.observability.TaskArtifact;
 import io.legacypilot.runtime.AgentCheckpoint;
+import io.legacypilot.runtime.AgentRunRequestStore;
+import io.legacypilot.runtime.ApprovalDigests;
 import io.legacypilot.runtime.ApprovalScope;
 import io.legacypilot.runtime.ApprovalStore;
 import io.legacypilot.runtime.CheckpointStore;
@@ -45,6 +48,8 @@ public final class RunExecutionController {
   private final ChangeReviewService changeReviews;
   private final RunRecoveryService recovery;
 
+  @org.springframework.beans.factory.annotation.Autowired private AgentRunRequestStore requests;
+
   public RunExecutionController(
       RunExecutionDispatcher dispatcher,
       CheckpointStore checkpoints,
@@ -74,7 +79,26 @@ public final class RunExecutionController {
       @org.springframework.web.bind.annotation.RequestHeader("Idempotency-Key")
           String idempotencyKey,
       @org.springframework.web.bind.annotation.RequestHeader("If-Match") long expectedVersion,
+      @org.springframework.web.bind.annotation.RequestBody(required = false) ExecuteRequest request,
       Authentication authentication) {
+    if (request == null
+        || request.library() == null
+        || request.library().equals(Selection.auto())) {
+      return execute(runId, idempotencyKey, expectedVersion, authentication);
+    }
+    return accepted(
+        dispatcher.accept(
+            runId,
+            RunExecutionCommand.Operation.EXECUTE,
+            idempotencyKey,
+            authentication.getName(),
+            MDC.get(CorrelationIdFilter.MDC_KEY),
+            expectedVersion,
+            request.library()));
+  }
+
+  ResponseEntity<ExecutionCommandView> execute(
+      String runId, String idempotencyKey, long expectedVersion, Authentication authentication) {
     return accepted(
         dispatcher.accept(
             runId,
@@ -224,7 +248,8 @@ public final class RunExecutionController {
     }
     return new ApprovalContextView(
         ActionDigests.create(action.tool(), action.input()),
-        ActionDigests.create("change_plan", mapper.valueToTree(checkpoint.plan())),
+        ApprovalDigests.plan(
+            mapper, requests == null ? null : requests.load(runId).orElse(null), checkpoint.plan()),
         action.tool(),
         action.reason(),
         action.input());
@@ -245,6 +270,8 @@ public final class RunExecutionController {
     }
     return artifact;
   }
+
+  public record ExecuteRequest(Selection library) {}
 
   public record SubmitApprovalRequest(
       long expectedVersion,
@@ -284,7 +311,8 @@ public final class RunExecutionController {
       String correlationId,
       String error,
       Instant requestedAt,
-      Instant updatedAt) {
+      Instant updatedAt,
+      Selection library) {
     static ExecutionCommandView from(RunExecutionCommand command) {
       return new ExecutionCommandView(
           command.id(),
@@ -295,7 +323,8 @@ public final class RunExecutionController {
           command.correlationId(),
           command.error(),
           command.requestedAt(),
-          command.updatedAt());
+          command.updatedAt(),
+          command.library());
     }
   }
 }

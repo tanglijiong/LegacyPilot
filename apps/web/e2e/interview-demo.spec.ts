@@ -43,5 +43,5 @@ test("候选面试演示从问题、证据、决策到审批验证完整闭环",
   await page.getByRole("button", { name: "批准并继续" }).click();
   await expect(page.locator(".task-header .eyebrow-row")).toContainText("SUCCEEDED", { timeout: 60_000 });
   await expect(page.getByText("已由独立审批人批准")).toBeVisible();
-  await expect(page.locator(".verification-section")).toContainText("PASSED");
+  await expect(page.locator(".verification-section")).toContainText("通过");
 });

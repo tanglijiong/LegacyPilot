@@ -8,7 +8,16 @@ public record ToolContext(
     String runId,
     Path workspaceRoot,
     Set<String> approvedActionDigests,
-    boolean commandExecutionAllowed) {
+    boolean commandExecutionAllowed,
+    Path baselineRepository) {
+
+  public ToolContext(
+      String runId,
+      Path workspaceRoot,
+      Set<String> approvedActionDigests,
+      boolean commandExecutionAllowed) {
+    this(runId, workspaceRoot, approvedActionDigests, commandExecutionAllowed, null);
+  }
 
   public ToolContext {
     Objects.requireNonNull(runId, "runId must not be null");

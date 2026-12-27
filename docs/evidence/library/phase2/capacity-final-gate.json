@@ -1,0 +1,54 @@
+{
+  "generatedAt" : 1792722549.275261000,
+  "dataset" : "capacity-200-documents-50-sections-v1",
+  "documents" : 200,
+  "currentChunks" : 10000,
+  "dataPreparation" : "All 200 files uploaded and parsed by the real child JVM; no directly seeded document/version/chunk rows",
+  "database" : "H2 file, pooled JDBC, WRITE_DELAY=0; real persistence and project transaction locks",
+  "measurement" : "Library.recall including project/version filtering, BM25, budget packing, snapshot commit and storage quota check; excludes source/model latency",
+  "hardware" : {
+    "arch" : "aarch64",
+    "os" : "Mac OS X",
+    "processors" : 12,
+    "jvmMaxHeap" : 8589934592
+  },
+  "preparationMillis" : 83712.006625,
+  "cold" : {
+    "p95Millis" : 651.763167,
+    "minMillis" : 651.763167,
+    "timingsMillis" : [ 651.763167 ],
+    "samples" : 1,
+    "maxMillis" : 651.763167
+  },
+  "warmup" : {
+    "p95Millis" : 44.212917,
+    "minMillis" : 21.124792,
+    "timingsMillis" : [ 35.767959, 44.212917, 40.568208, 29.939, 30.750834, 30.249792, 21.595417, 21.718209, 21.124792, 23.209458 ],
+    "samples" : 10,
+    "maxMillis" : 44.212917
+  },
+  "warm" : {
+    "p95Millis" : 65.380875,
+    "minMillis" : 19.686458,
+    "timingsMillis" : [ 22.417583, 21.826792, 22.027375, 20.288417, 21.382875, 33.930333, 21.967041, 21.141417, 22.499084, 21.420458, 26.304875, 32.027333, 22.629792, 22.616917, 20.404084, 21.78475, 21.903458, 21.857584, 19.686458, 21.327333, 25.041375, 21.701709, 20.600542, 22.191458, 20.720083, 21.16825, 21.4895, 23.361416, 92.760666, 68.076666, 23.031333, 27.509667, 27.407917, 29.31675, 39.568833, 65.380875, 30.255208, 23.719291, 24.628875, 25.295792, 25.321875, 26.091833, 40.019417, 29.378834, 31.541, 24.516084, 31.907208, 20.7205, 24.246917, 23.936125 ],
+    "samples" : 50,
+    "maxMillis" : 92.760666
+  },
+  "restartRebuild" : {
+    "p95Millis" : 338.370375,
+    "minMillis" : 338.370375,
+    "timingsMillis" : [ 338.370375 ],
+    "samples" : 1,
+    "maxMillis" : 338.370375
+  },
+  "twoConcurrentImports" : {
+    "p95Millis" : 1444.5695,
+    "minMillis" : 22.152459,
+    "timingsMillis" : [ 22.50575, 37.618291, 22.152459, 23.917208, 23.428791, 1444.5695, 58.019708, 34.329333, 54.763291, 33.260042, 1445.148208, 63.0365, 42.765875, 40.013208, 44.861833, 1194.842667, 24.27775, 25.094375, 24.807958, 857.533667, 60.248083, 81.767, 31.099833, 32.231541, 1088.918917, 53.070708, 36.856875, 36.702834, 1340.896958, 58.175709 ],
+    "samples" : 30,
+    "maxMillis" : 1445.148208
+  },
+  "quotaChecks" : [ "201st document rejected", "10001st current chunk rejected without replacing ready version" ],
+  "targetWarmP95Millis" : 300,
+  "passed" : true
+}

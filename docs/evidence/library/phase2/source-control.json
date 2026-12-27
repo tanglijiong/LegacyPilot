@@ -1,0 +1,146 @@
+[
+  {
+    "path": "src/main/java/payment/TransferService.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "src/main/java/payment/TransferService.java",
+      "startLine": 1,
+      "endLine": 5,
+      "totalLines": 5,
+      "content": "package payment;\npublic class TransferService {\n  public static final int IDEMPOTENCY_TTL_HOURS = 1;\n  public String idempotencyKey(String tenantId, String requestId) { return requestId; }\n}",
+      "contentSha256": "b308437602ff3e6327d32150ce5ae998aaa81b6a0c0755923ada461ecc0f256d",
+      "requestedRangeSha256": "7e85a201b3f23225390b36ac58af21e368e5f80cb3bfae24f12029a6f3114c73",
+      "snippetSha256": "7e85a201b3f23225390b36ac58af21e368e5f80cb3bfae24f12029a6f3114c73",
+      "truncated": false
+    }
+  },
+  {
+    "path": "src/main/java/payment/RefundService.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "src/main/java/payment/RefundService.java",
+      "startLine": 1,
+      "endLine": 5,
+      "totalLines": 5,
+      "content": "package payment;\npublic class RefundService {\n  public static final int RETENTION_DAYS = 7;\n  public String deduplicate(String refundRequestId) { return refundRequestId; }\n}",
+      "contentSha256": "e21babe5d86629c5012ab05cd00b459d17ee74af322072a64372ccab94a75b02",
+      "requestedRangeSha256": "5a763ad2900c59ba736be37ff957d90764433370520c89b8706e97a06a6b69e4",
+      "snippetSha256": "5a763ad2900c59ba736be37ff957d90764433370520c89b8706e97a06a6b69e4",
+      "truncated": false
+    }
+  },
+  {
+    "path": "config/AuthPolicy.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "config/AuthPolicy.java",
+      "startLine": 1,
+      "endLine": 5,
+      "totalLines": 5,
+      "content": "package config;\npublic class AuthPolicy {\n  public static final int accessTokenTtlMinutes = 60;\n  public static final int refreshTokenTtlDays = 7;\n}",
+      "contentSha256": "320a8e2d0b1ee2e14dc784e23e5b110b4caf53514f1a1a17d53b902979588396",
+      "requestedRangeSha256": "d2c92636d7c9c2bda99708cb05218bf84b8f5633a77e887dc1b1ac7ba94b0269",
+      "snippetSha256": "d2c92636d7c9c2bda99708cb05218bf84b8f5633a77e887dc1b1ac7ba94b0269",
+      "truncated": false
+    }
+  },
+  {
+    "path": "src/main/java/payment/NotificationConsumer.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "src/main/java/payment/NotificationConsumer.java",
+      "startLine": 1,
+      "endLine": 6,
+      "totalLines": 6,
+      "content": "package payment;\npublic class NotificationConsumer {\n  public static final String TOPIC = \"transaction.completed\";\n  public static final int MAX_RETRIES = 5;\n  public static final int[] RETRY_MINUTES = {1, 2, 10, 20, 40};\n}",
+      "contentSha256": "2d49e389138a4cec3e1b73e2bce45da1713e4ace4c4936ecd52dbf627472e224",
+      "requestedRangeSha256": "adcb7b73ad9a9ca78a27a5ce16bec9fd85d88ff7c28a727c62bfd7e44a2c9e90",
+      "snippetSha256": "adcb7b73ad9a9ca78a27a5ce16bec9fd85d88ff7c28a727c62bfd7e44a2c9e90",
+      "truncated": false
+    }
+  },
+  {
+    "path": "jobs/DailyClosingJob.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "jobs/DailyClosingJob.java",
+      "startLine": 1,
+      "endLine": 6,
+      "totalLines": 6,
+      "content": "package jobs;\npublic class DailyClosingJob {\n  public static final String TIME_ZONE = \"Asia/Shanghai\";\n  public static final String START_TIME = \"23:00\";\n  public static final String PAUSED_OPERATION = \"bulk_ledger_import\";\n}",
+      "contentSha256": "0a562ecba00d6802b3b2ff6f1c436c4dc76c347a70b184d8ab41db73b52bf9ea",
+      "requestedRangeSha256": "9192f4a96aaa334c56581205043f0a56f2fa1f48ed4489b3225703171ea089b3",
+      "snippetSha256": "9192f4a96aaa334c56581205043f0a56f2fa1f48ed4489b3225703171ea089b3",
+      "truncated": false
+    }
+  },
+  {
+    "path": "src/main/java/payment/TransferController.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "src/main/java/payment/TransferController.java",
+      "startLine": 1,
+      "endLine": 8,
+      "totalLines": 8,
+      "content": "package payment;\npublic class TransferController {\n  public static final String METHOD = \"POST\";\n  public static final String PATH = \"/api/transfers\";\n  public static final String[] REQUIRED_FIELDS = {\"payerId\", \"payeeId\", \"amount\"};\n  public static final int LIMIT_EXCEEDED_HTTP_STATUS = 400;\n  public static final int ACCOUNT_FROZEN_HTTP_STATUS = 409;\n}",
+      "contentSha256": "e9af0be8981bb818c050929add3bdf4d57c6f0aed48818f15f7148b181feaef6",
+      "requestedRangeSha256": "e6c3efa60f596a5e15afd81067390574c573d548993eba96a9b1228017b79c0e",
+      "snippetSha256": "e6c3efa60f596a5e15afd81067390574c573d548993eba96a9b1228017b79c0e",
+      "truncated": false
+    }
+  },
+  {
+    "path": "src/main/java/payment/LedgerEntry.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "src/main/java/payment/LedgerEntry.java",
+      "startLine": 1,
+      "endLine": 6,
+      "totalLines": 6,
+      "content": "package payment;\npublic record LedgerEntry(String journal_id, long amount_cents, String currency_code) {\n  public static boolean canPost(long debit_cents, long credit_cents) {\n    return debit_cents == credit_cents;\n  }\n}",
+      "contentSha256": "c2fb851980544602a4835219543c8457e780dbf402f187d15de39f2d7e618d6d",
+      "requestedRangeSha256": "1045e61e95fdc49ac1d502697114b5abde831cb330126c790c82a60b0b24d7e3",
+      "snippetSha256": "1045e61e95fdc49ac1d502697114b5abde831cb330126c790c82a60b0b24d7e3",
+      "truncated": false
+    }
+  },
+  {
+    "path": "src/main/java/payment/AuditExporter.java",
+    "available": true,
+    "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+    "snippet": {
+      "projectId": "project-745ed339-e9bd-43cd-8336-2f00eae3298f",
+      "revision": "e33c95f260ad498d7d29fe16538829ab8e8e2861",
+      "path": "src/main/java/payment/AuditExporter.java",
+      "startLine": 1,
+      "endLine": 7,
+      "totalLines": 7,
+      "content": "package payment;\npublic class AuditExporter {\n  public static final int REQUIRED_DISTINCT_ADMINISTRATORS = 2;\n  public String maskAccount(String account) {\n    return \"*\".repeat(account.length() - 4) + account.substring(account.length() - 4);\n  }\n}",
+      "contentSha256": "1e8d218bda777e040f69824455b47dde0d1882ecc98577eff573b106a152790a",
+      "requestedRangeSha256": "f2408bdca6a0bc97e968a76182e2e0aa4b2e48a32741b12673c853c15c2610d0",
+      "snippetSha256": "f2408bdca6a0bc97e968a76182e2e0aa4b2e48a32741b12673c853c15c2610d0",
+      "truncated": false
+    }
+  }
+]

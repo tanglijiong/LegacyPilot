@@ -5,6 +5,7 @@ import io.legacypilot.application.execution.RunExecutionCommand;
 import io.legacypilot.application.port.RunExecutionCommandRepository;
 import io.legacypilot.application.port.TaskRunRepository;
 import io.legacypilot.application.service.GetRunStatusUseCase;
+import io.legacypilot.domain.library.ProjectLibrary.Selection;
 import io.legacypilot.domain.run.RunStatus;
 import io.legacypilot.domain.run.TaskRun;
 import io.legacypilot.observability.TraceSink;
@@ -30,24 +31,53 @@ import org.springframework.stereotype.Service;
 
 @Service
 public final class RunExecutionDispatcher {
+
   private static final Logger LOGGER = LoggerFactory.getLogger(RunExecutionDispatcher.class);
+
   private static final int MAXIMUM_IDEMPOTENCY_KEY_LENGTH = 128;
+
   private static final int MAXIMUM_ERROR_LENGTH = 2_048;
+
   private static final int RECOVERY_BATCH_SIZE = 100;
+
   private static final Set<RunStatus> ACTIVE_STATUSES =
       Set.of(RunStatus.PLANNING, RunStatus.EXECUTING, RunStatus.VERIFYING, RunStatus.RECOVERING);
 
   private final RunExecutionCommandRepository commands;
+
   private final TaskRunRepository runs;
+
   private final GetRunStatusUseCase getRun;
+
   private final RunExecutionService executions;
+
   private final TraceSink trace;
+
   private final Executor executor;
+
   private final ScheduledExecutorService scheduler;
+
   private final Clock clock;
+
   private final Duration leaseTtl;
+
   private final Duration scanInterval;
+
   private final String owner = "dispatcher-" + UUID.randomUUID();
+
+  private io.legacypilot.persistence.JdbcConversationRepository conversations;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  void setConversations(io.legacypilot.persistence.JdbcConversationRepository repository) {
+    this.conversations = repository;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private io.legacypilot.application.port.ProjectRepository directoryProjects;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private io.legacypilot.application.port.TaskRepository directoryTasks;
+
   private final Set<String> scheduled = ConcurrentHashMap.newKeySet();
 
   public RunExecutionDispatcher(
@@ -95,16 +125,86 @@ public final class RunExecutionDispatcher {
       String actor,
       String correlationId,
       Long expectedVersion) {
+    return accept(
+        runId, operation, idempotencyKey, actor, correlationId, expectedVersion, Selection.auto());
+  }
+
+  public RunExecutionCommand accept(
+      String runId,
+      RunExecutionCommand.Operation operation,
+      String idempotencyKey,
+      String actor,
+      String correlationId,
+      Long expectedVersion,
+      Selection library) {
+    library = library == null ? Selection.auto() : library;
+    final var selection = library;
+    if (directoryProjects != null && directoryTasks != null) {
+      var run = getRun.get(runId);
+      var task = directoryTasks.findById(run.taskId()).orElseThrow();
+      var project = directoryProjects.findById(task.projectId()).orElseThrow();
+      if (project.direct()) {
+        return directoryProjects.withWorkspaceSlot(
+            project,
+            runId,
+            () ->
+                acceptInConversation(
+                    runId,
+                    operation,
+                    idempotencyKey,
+                    actor,
+                    correlationId,
+                    expectedVersion,
+                    selection));
+      }
+    }
+    return acceptInConversation(
+        runId, operation, idempotencyKey, actor, correlationId, expectedVersion, selection);
+  }
+
+  private RunExecutionCommand acceptInConversation(
+      String runId,
+      RunExecutionCommand.Operation operation,
+      String idempotencyKey,
+      String actor,
+      String correlationId,
+      Long expectedVersion,
+      Selection selection) {
+    if (conversations != null) {
+      return conversations.withRunSlot(
+          runId,
+          () ->
+              acceptLocked(
+                  runId,
+                  operation,
+                  idempotencyKey,
+                  actor,
+                  correlationId,
+                  expectedVersion,
+                  selection));
+    }
+    return acceptLocked(
+        runId, operation, idempotencyKey, actor, correlationId, expectedVersion, selection);
+  }
+
+  private RunExecutionCommand acceptLocked(
+      String runId,
+      RunExecutionCommand.Operation operation,
+      String idempotencyKey,
+      String actor,
+      String correlationId,
+      Long expectedVersion,
+      Selection selection) {
     validate(idempotencyKey, actor);
     var existing = commands.findByRunAndIdempotencyKey(runId, idempotencyKey).orElse(null);
     if (existing != null) {
-      if (existing.operation() != operation) {
-        throw new IllegalStateException("idempotency key is already used for another operation");
+      if (existing.operation() != operation || !existing.library().equals(selection)) {
+        throw new IllegalStateException(
+            "idempotency key is already used for another operation or materials selection");
       }
       submit(existing.id());
       return existing;
     }
-
     var run = getRun.get(runId);
     if (expectedVersion != null && run.version() != expectedVersion) {
       throw new ConcurrentUpdateException("TaskRun", runId);
@@ -126,7 +226,8 @@ public final class RunExecutionDispatcher {
             null,
             "",
             now,
-            now);
+            now,
+            selection);
     var created = false;
     try {
       commands.add(command);
@@ -136,7 +237,8 @@ public final class RunExecutionDispatcher {
           commands
               .findByRunOperationAndVersion(runId, operation, run.version())
               .orElseThrow(() -> exception);
-      if (!command.idempotencyKey().equals(idempotencyKey)) {
+      if (!command.idempotencyKey().equals(idempotencyKey)
+          || !command.library().equals(selection)) {
         throw new IllegalStateException(
             "another execution command was accepted for this run state", exception);
       }
@@ -237,7 +339,11 @@ public final class RunExecutionDispatcher {
                     RunStatus.QUEUED, clock.instant(), "recovered queued execution command"));
       }
       if (run.status() == RunStatus.QUEUED) {
-        executions.execute(run.id().value(), command.actor());
+        if (command.library().equals(Selection.auto())) {
+          executions.execute(run.id().value(), command.actor());
+        } else {
+          executions.execute(run.id().value(), command.actor(), command.library());
+        }
       } else if (ACTIVE_STATUSES.contains(run.status())) {
         executions.recover(run.id().value());
       }

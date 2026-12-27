@@ -265,6 +265,8 @@ v0.1 提供最小 MCP Server，复用 Tool Runtime，不另写一套执行逻辑
 
 MCP 会话必须映射到固定 project/workspace，不能由客户端传入任意宿主路径。写入类 MCP 工具延后或默认关闭。
 
+2026-10-28 增加显式连接项目模式：STDIO 适配器固定服务与项目，经认证应用 API 查询资料、固定源码与已有验证结果，不触发执行；本地工具仍复用 Tool Runtime/Policy。详细范围和 ADR-010 的演进见 [ADR-024](adr/024-connected-project-mcp.md)。
+
 ## 10. Observability 与审计
 
 ### Trace

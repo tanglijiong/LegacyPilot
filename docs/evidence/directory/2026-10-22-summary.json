@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-22",
+  "java": {
+    "command": "./mvnw -q verify",
+    "exitCode": 0,
+    "tests": 282,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "webBuild": {
+    "command": "npm run build",
+    "exitCode": 0
+  },
+  "browserRegression": {
+    "command": "npm run test:e2e",
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "duration": "2.2 minutes"
+  },
+  "currentDirectory": {
+    "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+    "status": "SUCCEEDED",
+    "verification": "5 PASSED",
+    "originalIndexAndHeadUnchanged": true,
+    "existingPomEditAndUntrackedFilePreserved": true,
+    "restartDuringApproval": true
+  },
+  "localModel": {
+    "model": "hf.co/bartowski/deepseek-coder-v2-lite-instruct-gguf:q4_k_m",
+    "runId": "run-4ca109bd-0dde-4e50-aa42-8bfc4f5a983f",
+    "status": "SUCCEEDED",
+    "route": "TASK/CHANGE",
+    "routingModelCalls": 1,
+    "routingMillis": 8213,
+    "runtimeModelTokens": 2445,
+    "verification": "2 PASSED, 3 SKIPPED",
+    "externalPythonCheck": "AST parse and greet(小明) == 你好，小明！"
+  },
+  "uiChecks": {
+    "currentConversationTaskHydration": true,
+    "skippedChecksShownAsNotExecuted": true,
+    "noFalseCheckstylePassForSkippedCheck": true
+  }
+}

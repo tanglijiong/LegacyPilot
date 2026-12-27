@@ -43,7 +43,9 @@ public final class AgentRuntime {
 
   private static final int MAXIMUM_IDENTICAL_FAILURES =
       Math.max(3, Integer.getInteger("legacypilot.maximum-identical-failures", 3));
+
   private static final AtomicInteger LEASE_HEARTBEAT_THREAD_SEQUENCE = new AtomicInteger();
+
   private static final ScheduledExecutorService LEASE_HEARTBEATS =
       Executors.newScheduledThreadPool(
           1,
@@ -55,26 +57,47 @@ public final class AgentRuntime {
             thread.setDaemon(true);
             return thread;
           });
+
   private final AgentPlanner planner;
+
   private final ContextBuilder contexts;
+
   private final ToolExecutor tools;
+
   private final VerificationPipeline verification;
+
   private final CheckpointStore checkpoints;
+
   private final AgentRunRequestStore requests;
+
   private final ApprovalStore approvals;
+
   private final TraceSink trace;
+
   private final ReportStore reports;
+
   private final AgentMetrics metrics;
+
   private final ObjectMapper mapper;
+
   private final Clock clock;
+
   private final ActionJournal journal;
+
   private final RunLeaseStore leases;
+
   private final TaskMemoryStore memories;
+
   private final ContextCompactor compactor;
+
   private final String owner;
+
   private final Duration leaseTtl;
+
   private final ReadOnlyArtifactVerifier readOnlyVerifier;
+
   private final ConcurrentHashMap<String, RunLease> activeLeases = new ConcurrentHashMap<>();
+
   private final Set<String> cancellationRequests = ConcurrentHashMap.newKeySet();
 
   public AgentRuntime(
@@ -207,18 +230,22 @@ public final class AgentRuntime {
       if (cancellationRequests.contains(request.runId())) {
         return cancelled(request.runId());
       }
-      requests.save(request);
+      saveFixedRequest(request);
       trace.record(
           request.runId(),
           "lease.acquired",
           clock.instant(),
           Map.of(
-              "owner", lease.owner(),
-              "epoch", Long.toString(lease.epoch()),
-              "expiresAt", lease.expiresAt().toString()));
+              "owner",
+              lease.owner(),
+              "epoch",
+              Long.toString(lease.epoch()),
+              "expiresAt",
+              lease.expiresAt().toString()));
       return run(request);
     } catch (ModelException exception) {
       var checkpoint = checkpoints.load(request.runId()).orElseThrow(() -> exception);
+      checkpoint = usage(checkpoint, exception.usage());
       if (cancellationRequests.contains(request.runId())) {
         return result(terminal(checkpoint, RuntimeStatus.CANCELLED, "cancelled by user"), null);
       }
@@ -271,7 +298,21 @@ public final class AgentRuntime {
 
   /** Persists the complete request before an external dispatcher marks the run as active. */
   public void prepare(AgentRunRequest request) {
-    requests.save(Objects.requireNonNull(request));
+    saveFixedRequest(Objects.requireNonNull(request));
+  }
+
+  private void saveFixedRequest(AgentRunRequest request) {
+    var existing = requests.load(request.runId());
+    if (existing.isPresent()) {
+      var prior = existing.get().librarySnapshot();
+      var current = request.librarySnapshot();
+      if ((prior == null) != (current == null)
+          || (prior != null && !prior.digest().equals(current.digest()))) {
+        throw new IllegalStateException(
+            "run materials cannot change; create a new task to use new materials");
+      }
+    }
+    requests.save(request);
   }
 
   public AgentRuntimeResult resume(String runId) {
@@ -326,7 +367,8 @@ public final class AgentRuntime {
             null,
             "",
             0,
-            replan ? "explicit replan requested" : "retrying from safe checkpoint");
+            replan ? "explicit replan requested" : "retrying from safe checkpoint",
+            checkpoint.progressHistory());
     checkpoints.save(reset);
     event(
         reset,
@@ -346,9 +388,13 @@ public final class AgentRuntime {
     if (cancellationRequests.contains(request.runId())) {
       return result(terminal(checkpoint, RuntimeStatus.CANCELLED, "cancelled by user"), null);
     }
+    var initialExhausted = exhausted(checkpoint, request.budget());
+    if (initialExhausted != null) {
+      return result(terminal(checkpoint, RuntimeStatus.BUDGET_EXHAUSTED, initialExhausted), null);
+    }
     if (checkpoint.plan() == null) {
       var context = contexts.build(request.projectIndex(), request.contextRequest());
-      var planned = planner.plan(request, context);
+      var planned = planner.plan(request, context, remaining(request, checkpoint));
       metrics.modelUsage(planned.usage().totalTokens());
       checkpoint =
           update(
@@ -377,7 +423,7 @@ public final class AgentRuntime {
         var compacted =
             compactor.compact(
                 memories.active(request.runId(), clock.instant()),
-                request.contextRequest().tokenBudget(),
+                Math.min(2_000, request.contextRequest().tokenBudget() / 4),
                 checkpoint.steps() + 1);
         event(
             checkpoint,
@@ -402,15 +448,33 @@ public final class AgentRuntime {
         var actionContext = contexts.build(request.projectIndex(), actionContextRequest);
         var decision =
             planner.next(
-                request, checkpoint.plan(), observation, checkpoint.steps() + 1, actionContext);
+                request,
+                checkpoint.plan(),
+                observation,
+                checkpoint.steps() + 1,
+                actionContext,
+                remaining(request, checkpoint));
         checkpoint = usage(checkpoint, decision.usage());
         action = normalizeNewFilePatch(decision.value());
+      }
+      var afterModel = exhausted(checkpoint, request.budget());
+      if (afterModel != null) {
+        return result(terminal(checkpoint, RuntimeStatus.BUDGET_EXHAUSTED, afterModel), null);
+      }
+      if (cancellationRequests.contains(request.runId())) {
+        return result(terminal(checkpoint, RuntimeStatus.CANCELLED, "cancelled by user"), null);
       }
       if (action.type().equals("VERIFY") || action.type().equals("FINISH")) {
         if (cancellationRequests.contains(request.runId())) {
           return result(terminal(checkpoint, RuntimeStatus.CANCELLED, "cancelled by user"), null);
         }
         if (request.mode().readOnly()) {
+          checkpoint =
+              progress(
+                  checkpoint, "invalid-terminal:" + action.type(), "structured result required");
+          if (checkpoint.status().terminal()) {
+            return result(checkpoint, null);
+          }
           checkpoint =
               update(
                   checkpoint,
@@ -455,6 +519,11 @@ public final class AgentRuntime {
               request, checkpoint, readOnlyVerifier.parse(request, action.input()));
         } catch (IllegalArgumentException exception) {
           checkpoint =
+              progress(checkpoint, "invalid-result:" + action.input(), exception.getMessage());
+          if (checkpoint.status().terminal()) {
+            return result(checkpoint, null);
+          }
+          checkpoint =
               update(
                   checkpoint,
                   RuntimeStatus.EXECUTING,
@@ -486,7 +555,7 @@ public final class AgentRuntime {
   private ToolOutcome executeTool(
       AgentRunRequest request, AgentCheckpoint checkpoint, AgentAction action) {
     var digest = ActionDigests.create(action.tool(), action.input());
-    var planDigest = ActionDigests.create("change_plan", mapper.valueToTree(checkpoint.plan()));
+    var planDigest = ApprovalDigests.plan(mapper, request, checkpoint.plan());
     var actionId = String.format("%06d-%s", checkpoint.steps() + 1, digest.substring(0, 12));
     var existing = journal.find(request.runId(), actionId).orElse(null);
     if (existing == null) {
@@ -505,6 +574,10 @@ public final class AgentRuntime {
         && (descriptor == null
             || descriptor.risk() != io.legacypilot.tool.spi.RiskLevel.READ_ONLY)) {
       var message = "READ_ONLY_MODE_VIOLATION: " + action.tool() + " is not permitted";
+      checkpoint = progress(checkpoint, digest, message);
+      if (checkpoint.status().terminal()) {
+        return new ToolOutcome(checkpoint, true);
+      }
       event(
           checkpoint,
           "task-mode.denied",
@@ -539,6 +612,9 @@ public final class AgentRuntime {
     var approval =
         approvals
             .consumeMatching(request.runId(), digest, planDigest, clock.instant())
+            .filter(
+                candidate ->
+                    request.librarySnapshot() == null || candidate.planDigest().equals(planDigest))
             .orElse(null);
     if (approval != null && approval.decision() == RuntimeApproval.Decision.DENIED) {
       var denied =
@@ -562,11 +638,16 @@ public final class AgentRuntime {
           checkpoint,
           "approval.consumed",
           Map.of(
-              "actor", approval.actor(),
-              "digest", digest,
-              "planDigest", planDigest,
-              "reason", approval.reason(),
-              "scope", approval.scope().name()));
+              "actor",
+              approval.actor(),
+              "digest",
+              digest,
+              "planDigest",
+              planDigest,
+              "reason",
+              approval.reason(),
+              "scope",
+              approval.scope().name()));
     }
     if (existing != null
         && existing.status() == ActionStatus.SUCCEEDED
@@ -585,6 +666,10 @@ public final class AgentRuntime {
       }
     }
     if (existing != null && existing.status() == ActionStatus.SUCCEEDED) {
+      checkpoint = progress(checkpoint, digest, existing.resultSummary());
+      if (checkpoint.status().terminal()) {
+        return new ToolOutcome(checkpoint, true);
+      }
       event(
           checkpoint,
           "action.replay.skipped",
@@ -645,7 +730,9 @@ public final class AgentRuntime {
           true);
     }
     var approved = approval == null ? Set.<String>of() : Set.of(digest);
-    var context = new ToolContext(request.runId(), request.workspace(), approved, false);
+    var context =
+        new ToolContext(
+            request.runId(), request.workspace(), approved, false, request.baselineRepository());
     var canInvoke =
         descriptor != null
             && (descriptor.risk() == io.legacypilot.tool.spi.RiskLevel.READ_ONLY
@@ -724,6 +811,16 @@ public final class AgentRuntime {
               checkpoint.repeatedFailures(),
               "approval required: " + result.actionDigest());
       return new ToolOutcome(paused, true);
+    }
+    checkpoint =
+        progress(
+            checkpoint,
+            digest,
+            result.successful()
+                ? Objects.toString(result.output(), "tool succeeded")
+                : result.error().code() + ":" + result.error().message());
+    if (checkpoint.status().terminal()) {
+      return new ToolOutcome(checkpoint, true);
     }
     var steps = checkpoint.steps() + 1;
     if (!result.successful()) {
@@ -806,14 +903,17 @@ public final class AgentRuntime {
   private AgentAction nextReadPage(AgentAction action, String previousResult) {
     try {
       var previous = mapper.readTree(previousResult);
+      // Only advance when the source tool confirms there is another page.
+      // Guessing a page after EOF used to turn repeated successful reads into new failures.
+      if (!previous.path("truncated").asBoolean(false) && !previous.hasNonNull("nextStartLine")) {
+        return action;
+      }
       var previousStart = previous.path("startLine").asInt(1);
       var previousEnd = previous.path("endLine").asInt(previousStart);
-      var pageSize = Math.max(1, previousEnd - previousStart + 1);
       var nextStart = previous.path("nextStartLine").asInt(previousEnd + 1);
-      return readPage(action, nextStart, pageSize);
+      return readPage(action, nextStart, Math.max(1, previousEnd - previousStart + 1));
     } catch (com.fasterxml.jackson.core.JsonProcessingException | ClassCastException exception) {
-      var currentStart = action.input().path("startLine").asInt(1);
-      return readPage(action, currentStart + 30, 30);
+      return action;
     }
   }
 
@@ -856,7 +956,8 @@ public final class AgentRuntime {
     var context =
         new VerificationContext(
             request.workspace(),
-            new ToolContext(request.runId(), request.workspace(), Set.of(), true),
+            new ToolContext(
+                request.runId(), request.workspace(), Set.of(), true, request.baselineRepository()),
             tools);
     var outcome = verification.verify(context);
     if (cancellationRequests.contains(request.runId())) {
@@ -868,6 +969,11 @@ public final class AgentRuntime {
         Map.of("success", Boolean.toString(outcome.successful()), "risk", outcome.risk().name()));
     if (outcome.successful()) {
       checkpoint = terminal(checkpoint, RuntimeStatus.SUCCEEDED, "required checks passed");
+      return result(checkpoint, outcome);
+    }
+    checkpoint =
+        progress(checkpoint, "verification:" + workspaceDigest(request), outcome.repairFeedback());
+    if (checkpoint.status().terminal()) {
       return result(checkpoint, outcome);
     }
     if (outcome.repairable() && checkpoint.retries() < request.budget().maximumRetries()) {
@@ -925,6 +1031,11 @@ public final class AgentRuntime {
       checkpoint = terminal(checkpoint, RuntimeStatus.SUCCEEDED, "source-grounded result verified");
       return result(checkpoint, outcome, artifact, verified.metrics());
     }
+    checkpoint =
+        progress(checkpoint, "artifact:" + mapper.valueToTree(artifact), outcome.repairFeedback());
+    if (checkpoint.status().terminal()) {
+      return result(checkpoint, outcome, artifact, verified.metrics());
+    }
     if (outcome.repairable() && checkpoint.retries() < request.budget().maximumRetries()) {
       update(
           checkpoint,
@@ -965,6 +1076,60 @@ public final class AgentRuntime {
         checkpoint.lastFailedDigest(),
         checkpoint.repeatedFailures(),
         checkpoint.observation());
+  }
+
+  private Duration remaining(AgentRunRequest request, AgentCheckpoint checkpoint) {
+    var remaining =
+        request
+            .budget()
+            .maximumDuration()
+            .minus(Duration.between(checkpoint.startedAt(), clock.instant()));
+    return remaining.compareTo(Duration.ofSeconds(60)) < 0 ? remaining : Duration.ofSeconds(60);
+  }
+
+  private AgentCheckpoint progress(AgentCheckpoint checkpoint, String action, String observation) {
+    var digest =
+        ActionDigests.create(
+            "progress",
+            mapper.valueToTree(
+                Map.of("action", action, "observation", Objects.toString(observation, ""))));
+    var history = ProgressHistory.append(checkpoint.progressHistory(), digest);
+    var next =
+        new AgentCheckpoint(
+            checkpoint.runId(),
+            checkpoint.status(),
+            checkpoint.plan(),
+            checkpoint.steps(),
+            checkpoint.retries(),
+            checkpoint.usage(),
+            checkpoint.startedAt(),
+            clock.instant(),
+            checkpoint.pendingAction(),
+            checkpoint.lastFailedDigest(),
+            checkpoint.repeatedFailures(),
+            checkpoint.observation(),
+            history);
+    ensureLease(checkpoint.runId());
+    checkpoints.save(next);
+    if (ProgressHistory.stalled(history)) {
+      event(next, "run.no-progress", Map.of("reason", "NO_PROGRESS"));
+      return terminal(
+          next,
+          RuntimeStatus.FAILED,
+          "NO_PROGRESS: repeated action/result without new information");
+    }
+    return next;
+  }
+
+  private String workspaceDigest(AgentRunRequest request) {
+    // The existing diff tool provides a bounded fingerprint of changes between verification rounds.
+    var result =
+        tools.execute(
+            "git_diff",
+            new ToolContext(
+                request.runId(), request.workspace(), Set.of(), true, request.baselineRepository()),
+            mapper.createObjectNode());
+    return result.successful() ? Objects.toString(result.output(), "") : "unavailable";
   }
 
   private String exhausted(AgentCheckpoint checkpoint, RuntimeBudget budget) {
@@ -1035,7 +1200,8 @@ public final class AgentRuntime {
             pending,
             failedDigest,
             repeated,
-            observation);
+            observation,
+            old.progressHistory());
     checkpoints.save(value);
     return value;
   }
@@ -1119,7 +1285,8 @@ public final class AgentRuntime {
             previous.pendingAction(),
             previous.lastFailedDigest(),
             previous.repeatedFailures(),
-            "run is owned by another process");
+            "run is owned by another process",
+            previous.progressHistory());
     var report = report(checkpoint, null, null, Map.of());
     return new AgentRuntimeResult(checkpoint, null, report);
   }
@@ -1172,8 +1339,18 @@ public final class AgentRuntime {
                 evidence.add(Map.copyOf(details));
               });
     }
-    var mode =
-        requests.load(checkpoint.runId()).map(AgentRunRequest::mode).orElse(TaskMode.CHANGE).name();
+    var persisted = requests.load(checkpoint.runId());
+    var mode = persisted.map(AgentRunRequest::mode).orElse(TaskMode.CHANGE).name();
+    var basisMetrics = new java.util.LinkedHashMap<String, String>(groundingMetrics);
+    persisted
+        .map(AgentRunRequest::librarySnapshot)
+        .ifPresent(
+            snapshot -> {
+              basisMetrics.put("librarySnapshotDigest", snapshot.digest());
+              basisMetrics.put("libraryStatus", snapshot.status());
+              basisMetrics.put("libraryVersionCount", Integer.toString(snapshot.versions().size()));
+              basisMetrics.put("libraryChunkCount", Integer.toString(snapshot.chunks().size()));
+            });
     return new RunReport(
         checkpoint.runId(),
         checkpoint.status().name(),
@@ -1188,7 +1365,7 @@ public final class AgentRuntime {
         trace.events(checkpoint.runId()),
         mode,
         artifact,
-        groundingMetrics);
+        basisMetrics);
   }
 
   private AgentRuntimeResult result(
@@ -1238,6 +1415,7 @@ public final class AgentRuntime {
   }
 
   private static final class InMemoryReportStore implements ReportStore {
+
     private final java.util.concurrent.ConcurrentHashMap<String, RunReport> values =
         new java.util.concurrent.ConcurrentHashMap<>();
 

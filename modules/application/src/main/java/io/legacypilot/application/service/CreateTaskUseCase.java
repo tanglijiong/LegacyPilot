@@ -17,9 +17,20 @@ import java.util.Objects;
 public final class CreateTaskUseCase {
 
   private final ProjectRepository projects;
+
   private final TaskRepository tasks;
+
   private final IdGenerator ids;
+
   private final Clock clock;
+
+  private io.legacypilot.application.port.ConversationRegistry conversations;
+
+  public CreateTaskUseCase withConversations(
+      io.legacypilot.application.port.ConversationRegistry registry) {
+    this.conversations = registry;
+    return this;
+  }
 
   public CreateTaskUseCase(
       ProjectRepository projects, TaskRepository tasks, IdGenerator ids, Clock clock) {
@@ -59,6 +70,9 @@ public final class CreateTaskUseCase {
             new Requirement(requirement),
             new AcceptanceCriteria(criteria == null ? List.of() : criteria),
             clock.instant());
+    if (conversations != null) {
+      conversations.ensure(resolvedConversationId, projectIdValue, requirement);
+    }
     tasks.add(task);
     return task;
   }
@@ -67,6 +81,10 @@ public final class CreateTaskUseCase {
       ProjectId projectId, TaskId taskId, String requestedConversationId) {
     if (requestedConversationId == null || requestedConversationId.isBlank()) {
       return taskId.value();
+    }
+    if (conversations != null) {
+      conversations.require(requestedConversationId, projectId.value());
+      return requestedConversationId;
     }
     var root =
         tasks

@@ -57,6 +57,9 @@ public class SecurityConfiguration {
               requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
               requests.requestMatchers(HttpMethod.GET, "/api/v1/demo/session").permitAll();
               requests
+                  .requestMatchers(HttpMethod.GET, "/api/v1/projects/directories")
+                  .hasAnyRole("ADMIN", "DEVELOPER");
+              requests
                   .requestMatchers(HttpMethod.POST, "/api/v1/demo/faults/**")
                   .hasRole("DEVELOPER");
               requests.requestMatchers(HttpMethod.POST, "/api/v1/capabilities").hasRole("ADMIN");
@@ -79,6 +82,26 @@ public class SecurityConfiguration {
                   .requestMatchers(HttpMethod.POST, "/api/v1/agent-runs/*/resume")
                   .hasRole("ADMIN");
               requests.requestMatchers(HttpMethod.POST, "/api/v1/agent-runs").hasRole("ADMIN");
+              requests
+                  .requestMatchers(
+                      HttpMethod.POST, "/api/v1/conversations", "/api/v1/conversations/**")
+                  .hasRole("DEVELOPER");
+              requests
+                  .requestMatchers(HttpMethod.PATCH, "/api/v1/conversations/**")
+                  .hasRole("DEVELOPER");
+              requests
+                  .requestMatchers(
+                      HttpMethod.PATCH,
+                      "/api/v1/projects/*/library/**",
+                      "/api/v1/projects/*/memories/**",
+                      "/api/v1/projects/*/memory-settings")
+                  .hasRole("DEVELOPER");
+              requests
+                  .requestMatchers(HttpMethod.DELETE, "/api/v1/projects/*/library/**")
+                  .hasRole("DEVELOPER");
+              requests
+                  .requestMatchers(HttpMethod.DELETE, "/api/v1/projects/*/memories/**")
+                  .hasRole("DEVELOPER");
               requests.requestMatchers(HttpMethod.POST, "/api/v1/projects/**").hasRole("DEVELOPER");
               requests
                   .requestMatchers(HttpMethod.DELETE, "/api/v1/projects/*")
@@ -97,7 +120,8 @@ public class SecurityConfiguration {
                   .requestMatchers(HttpMethod.POST, "/api/v1/runs/*/retry", "/api/v1/runs/*/replan")
                   .hasRole("DEVELOPER");
               requests
-                  .requestMatchers(HttpMethod.GET, "/api/v1/projects/*/source")
+                  .requestMatchers(
+                      HttpMethod.GET, "/api/v1/projects/*/source", "/api/v1/projects/*/mcp/**")
                   .hasAnyRole("ADMIN", "DEVELOPER", "AUDITOR");
               requests
                   .requestMatchers(HttpMethod.GET, "/api/**")

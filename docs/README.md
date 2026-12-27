@@ -30,7 +30,11 @@
 | [Quickstart](QUICKSTART.md) | 在新环境构建、运行 Eval、启动 MCP 和排查常见故障 |
 | [ANALYZE 与 EXPLAIN](READ_ONLY_TASK_MODES.md) | 创建只读分析/讲解任务、查看带源码证据的结构化结果 |
 | [Web 工作台原型](WEB_PROTOTYPE_PLAN.md) | 第一阶段范围、验收路径和本地运行方式 |
-| [MCP Server](MCP_SERVER.md) | STDIO 配置、工具清单和安全边界 |
+| [项目级资料库功能规划](PROJECT_LIBRARY_PLAN.md) | 文本资料导入、版本、问答引用、任务依据、实施顺序与验收门槛（首版已实现，保留规划基线） |
+| [项目资料使用说明](PROJECT_LIBRARY.md) | MD/TXT 导入、每轮参考方式、原文引用、历史版本、任务依据和当前限制 |
+| [ADR-023：项目资料版本与执行快照](adr/023-project-library.md) | 独立资料模型、检索范围、任务快照与权限边界提案 |
+| [MCP Server](MCP_SERVER.md) | 本地目录/连接项目 STDIO 配置、资料与源码工具及授权边界 |
+| [MCP 对外能力扩展计划](MCP_SERVER_PLAN.md) | 2026-10-28 范围、接入方式与验收条件 |
 | [Eval Harness](EVALS.md) | 五任务数据集、指标和基线解释 |
 | [Eval Dataset v2 与 Fixture 治理](EVAL_DATASET_V2.md) | v0.3 manifest、fixture provenance、哈希和文件范围约束 |
 | [公开演示证据](PUBLIC_DEMO.md) | 无 reference overlay 的真实模型演示、完整性检查与媒体文件 |
@@ -53,3 +57,10 @@
 2. 改变模块边界、安全模型或状态机时，先新增或更新 ADR。
 3. Issue 完成后同步更新路线图状态，避免文档与实现脱节。
 4. v0.1 期间优先保证端到端闭环，不用“未来扩展性”制造无必要抽象。
+
+- [项目资料 Word/PDF 格式范围](PROJECT_LIBRARY_FORMATS.md)
+- [项目资料第二阶段验收](evidence/library/phase2/README.md)
+
+- [项目 MCP 扩展验收](evidence/mcp/2026-10-28/README.md)
+
+- [MCP Docker 补充验收](evidence/mcp/2026-10-29/README.md)

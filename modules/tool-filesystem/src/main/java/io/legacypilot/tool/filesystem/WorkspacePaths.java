@@ -70,6 +70,11 @@ final class WorkspacePaths {
     }
     var root = workspace.toAbsolutePath().normalize();
     var candidate = root.resolve(path).normalize();
+    if (java.util.stream.StreamSupport.stream(path.spliterator(), false)
+        .anyMatch(
+            part -> part.toString().equals(".git") || part.toString().equals(".legacy-pilot"))) {
+      throw violation();
+    }
     if (!candidate.startsWith(root) || candidate.equals(root)) {
       throw violation();
     }

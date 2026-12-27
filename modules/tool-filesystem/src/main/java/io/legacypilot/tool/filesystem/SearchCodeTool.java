@@ -23,7 +23,30 @@ public final class SearchCodeTool implements AgentTool {
   private static final ObjectMapper MAPPER = new ObjectMapper();
   private static final long MAX_SEARCHABLE_FILE_BYTES = 2L * 1024 * 1024;
   private static final Set<String> TEXT_EXTENSIONS =
-      Set.of("java", "kt", "xml", "yml", "yaml", "properties", "md", "txt", "json", "sql");
+      Set.of(
+          "java",
+          "kt",
+          "xml",
+          "yml",
+          "yaml",
+          "properties",
+          "md",
+          "txt",
+          "json",
+          "sql",
+          "py",
+          "js",
+          "jsx",
+          "ts",
+          "tsx",
+          "html",
+          "css",
+          "go",
+          "rs",
+          "sh",
+          "c",
+          "cpp",
+          "h");
 
   private final ToolDescriptor descriptor;
   private final boolean wholeWord;
@@ -71,8 +94,48 @@ public final class SearchCodeTool implements AgentTool {
     }
     var maximum = Math.max(1, Math.min(500, input.path("maxMatches").asInt(100)));
     var matches = MAPPER.createArrayNode();
-    try (var paths = Files.walk(context.workspaceRoot())) {
-      var files = paths.filter(this::searchable).sorted().toList();
+    try {
+      var files = new java.util.ArrayList<Path>();
+      Files.walkFileTree(
+          context.workspaceRoot(),
+          new java.nio.file.SimpleFileVisitor<Path>() {
+            @Override
+            public java.nio.file.FileVisitResult preVisitDirectory(
+                Path dir, java.nio.file.attribute.BasicFileAttributes attrs) {
+              return !dir.equals(context.workspaceRoot())
+                      && Set.of(
+                              ".git",
+                              ".legacy-pilot",
+                              "node_modules",
+                              "target",
+                              "build",
+                              "dist",
+                              "vendor",
+                              ".venv",
+                              "venv",
+                              "__pycache__",
+                              ".gradle",
+                              ".idea",
+                              ".next")
+                          .contains(java.util.Objects.requireNonNull(dir.getFileName()).toString())
+                  ? java.nio.file.FileVisitResult.SKIP_SUBTREE
+                  : java.nio.file.FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public java.nio.file.FileVisitResult visitFile(
+                Path file, java.nio.file.attribute.BasicFileAttributes attrs) {
+              if (searchable(file)) {
+                files.add(file);
+              }
+              if (files.size() > 20000) {
+                throw new ToolFailureException(
+                    ToolErrorCode.COMMAND_FAILED, "Search file limit exceeded");
+              }
+              return java.nio.file.FileVisitResult.CONTINUE;
+            }
+          });
+      files.sort(java.util.Comparator.naturalOrder());
       outer:
       for (var file : files) {
         var lines = Files.readAllLines(file, StandardCharsets.UTF_8);

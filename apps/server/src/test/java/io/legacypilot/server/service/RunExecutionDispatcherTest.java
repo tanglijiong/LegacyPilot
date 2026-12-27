@@ -15,6 +15,7 @@ import io.legacypilot.application.execution.RunExecutionCommand;
 import io.legacypilot.application.port.RunExecutionCommandRepository;
 import io.legacypilot.application.port.TaskRunRepository;
 import io.legacypilot.application.service.GetRunStatusUseCase;
+import io.legacypilot.domain.library.ProjectLibrary.Selection;
 import io.legacypilot.domain.run.RunId;
 import io.legacypilot.domain.run.RunStatus;
 import io.legacypilot.domain.run.TaskRun;
@@ -91,6 +92,49 @@ class RunExecutionDispatcherTest {
     submitted.get().run();
     verify(executions).execute("run-1", "developer-a");
     verify(commands).complete(anyString(), anyString(), any());
+  }
+
+  @Test
+  void persistsMaterialsSelectionWithCommandAndDispatchesItAfterClaim() {
+    var run = workspaceReadyRun();
+    when(getRun.get("run-1")).thenReturn(run, run.transitionTo(RunStatus.QUEUED, NOW, "queued"));
+    when(commands.findByRunAndIdempotencyKey("run-1", "execute-off")).thenReturn(Optional.empty());
+    var accepted =
+        dispatcher.accept(
+            "run-1",
+            RunExecutionCommand.Operation.EXECUTE,
+            "execute-off",
+            "developer-a",
+            "correlation-1",
+            null,
+            Selection.off());
+    assertEquals(Selection.off(), accepted.library());
+    verify(commands).add(accepted);
+    when(commands.claim(anyString(), anyString(), any(), any())).thenReturn(true);
+    when(commands.findById(accepted.id())).thenReturn(Optional.of(accepted));
+
+    submitted.get().run();
+
+    verify(executions).execute("run-1", "developer-a", Selection.off());
+    verify(commands).complete(anyString(), anyString(), any());
+  }
+
+  @Test
+  void sameIdempotencyKeyCannotChangeMaterialsSelection() {
+    when(commands.findByRunAndIdempotencyKey("run-1", "execute-run-1"))
+        .thenReturn(Optional.of(command(RunExecutionCommand.Status.QUEUED)));
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            dispatcher.accept(
+                "run-1",
+                RunExecutionCommand.Operation.EXECUTE,
+                "execute-run-1",
+                "developer-a",
+                "correlation-1",
+                null,
+                Selection.off()));
+    verify(commands, never()).add(any());
   }
 
   @Test

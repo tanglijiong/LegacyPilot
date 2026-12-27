@@ -1,5 +1,6 @@
 package io.legacypilot.application.execution;
 
+import io.legacypilot.domain.library.ProjectLibrary.Selection;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -17,7 +18,41 @@ public record RunExecutionCommand(
     Instant leaseExpiresAt,
     String error,
     Instant requestedAt,
-    Instant updatedAt) {
+    Instant updatedAt,
+    Selection library) {
+
+  public RunExecutionCommand(
+      String id,
+      String runId,
+      Operation operation,
+      long acceptedRunVersion,
+      String idempotencyKey,
+      String actor,
+      String correlationId,
+      Status status,
+      int attempts,
+      String owner,
+      Instant leaseExpiresAt,
+      String error,
+      Instant requestedAt,
+      Instant updatedAt) {
+    this(
+        id,
+        runId,
+        operation,
+        acceptedRunVersion,
+        idempotencyKey,
+        actor,
+        correlationId,
+        status,
+        attempts,
+        owner,
+        leaseExpiresAt,
+        error,
+        requestedAt,
+        updatedAt,
+        Selection.auto());
+  }
 
   public enum Operation {
     EXECUTE,
@@ -35,6 +70,7 @@ public record RunExecutionCommand(
   }
 
   public RunExecutionCommand {
+    library = library == null ? Selection.auto() : library;
     Objects.requireNonNull(id);
     Objects.requireNonNull(runId);
     Objects.requireNonNull(operation);

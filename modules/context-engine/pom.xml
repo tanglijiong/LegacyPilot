@@ -16,6 +16,11 @@
 
   <dependencies>
     <dependency>
+      <groupId>io.legacypilot</groupId>
+      <artifactId>legacy-pilot-domain</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
     </dependency>

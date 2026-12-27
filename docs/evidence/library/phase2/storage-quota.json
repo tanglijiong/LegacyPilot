@@ -1,0 +1,10 @@
+{
+  "acceptedOriginalBytes" : 520093717,
+  "oldReadyVersionRetained" : true,
+  "outcomes" : [ "项目资料与历史原件超过 500 MiB 上限", "ACCEPTED" ],
+  "limitBytes" : 524288000,
+  "storedBytes" : 520565373,
+  "rawFileBytes" : 520093717,
+  "elapsedMillis" : 1148.046417,
+  "scope" : "Real raw-file admission and retained-version quota; payloads intentionally left queued"
+}

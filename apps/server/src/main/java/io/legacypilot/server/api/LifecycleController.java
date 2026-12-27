@@ -80,6 +80,14 @@ public class LifecycleController {
     return ResponseEntity.created(URI.create("/api/v1/projects/" + result.id())).body(result);
   }
 
+  @PostMapping("/projects/open-directory")
+  ResponseEntity<ProjectView> openDirectory(@RequestBody OpenDirectoryRequest request) {
+    var result = ProjectView.from(registerProject.openDirectory(request.path()));
+    return ResponseEntity.created(URI.create("/api/v1/projects/" + result.id())).body(result);
+  }
+
+  public record OpenDirectoryRequest(String path) {}
+
   @PostMapping("/projects/preflight")
   ProjectPreflightView preflight(@RequestBody RegisterProjectRequest request) {
     var result = inspectProject.inspect(request.source(), request.revision());
@@ -230,14 +238,20 @@ public class LifecycleController {
   }
 
   public record ProjectView(
-      String id, String source, String repositoryPath, String baseRevision, Instant registeredAt) {
+      String id,
+      String source,
+      String repositoryPath,
+      String baseRevision,
+      Instant registeredAt,
+      String workspaceMode) {
     static ProjectView from(Project project) {
       return new ProjectView(
           project.id().value(),
           project.source().value(),
           project.repositoryPath(),
           project.baseRevision().value(),
-          project.registeredAt());
+          project.registeredAt(),
+          project.workspaceMode().name());
     }
   }
 

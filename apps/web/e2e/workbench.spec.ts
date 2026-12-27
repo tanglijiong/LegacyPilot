@@ -31,7 +31,8 @@ async function demoSession(request: APIRequestContext) {
 
 async function onboardPlainProject(page: Page) {
   await page.locator(".project-add").click();
-  const dialog = page.getByRole("dialog", { name: "接入项目" });
+  const dialog = page.getByRole("dialog", { name: "打开工作目录" });
+  await dialog.getByRole("button", { name: /高级：隔离工作区/ }).click();
   await dialog.locator('input[type="file"]').setInputFiles(fileURLToPath(new URL("./fixtures/plain-project", import.meta.url)));
   await expect(dialog.getByText(/已选择 plain-project（2 个文件）/)).toBeVisible();
   await dialog.getByRole("button", { name: "预检项目" }).click();
@@ -44,8 +45,9 @@ async function onboardPlainProject(page: Page) {
 test("从 Web 选择并接入无 Git 的本地目录，不要求编译", async ({ page }) => {
   await ready(page);
   await page.locator(".project-add").click();
-  const dialog = page.getByRole("dialog", { name: "接入项目" });
-  await expect(dialog.getByText(/项目不需要使用 Git/)).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "打开工作目录" });
+  await expect(dialog.getByText(/无需 Git 或手动导入/)).toBeVisible();
+  await dialog.getByRole("button", { name: /高级：隔离工作区/ }).click();
   await dialog.locator('input[type="file"]').setInputFiles(fileURLToPath(new URL("./fixtures/plain-project", import.meta.url)));
   await expect(dialog.getByText(/已选择 plain-project（2 个文件）/)).toBeVisible();
   await dialog.getByRole("button", { name: "预检项目" }).click();
@@ -58,7 +60,7 @@ test("从 Web 选择并接入无 Git 的本地目录，不要求编译", async (
   await expect(dialog).not.toBeVisible();
   const projectSelector = page.getByRole("combobox", { name: "选择项目" });
   await expect(projectSelector.locator("option:checked")).toHaveText("plain-project");
-  await expect(page.getByText("这个项目还没有任务")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "新对话", exact: true })).toBeVisible();
 });
 
 test("可以从工作台移除当前项目并自动切换到剩余项目", async ({ page }) => {
@@ -219,7 +221,7 @@ test("真实 Maven 编译失败后重新规划、重新审批并恢复成功", a
   await page.getByRole("textbox", { name: "审批说明 / 拒绝理由" }).fill("重新核对修复后的动作和计划摘要");
   await page.getByRole("button", { name: "批准并继续" }).click();
   await expect(page.locator(".task-header .eyebrow-row")).toContainText("SUCCEEDED", { timeout: 60_000 });
-  await expect(page.locator(".verification-section")).toContainText("PASSED");
+  await expect(page.locator(".verification-section")).toContainText("通过");
 });
 
 test("真实 API 强制认证、角色、幂等与源码路径边界", async ({ request }) => {
@@ -250,6 +252,7 @@ test("真实 API 强制认证、角色、幂等与源码路径边界", async ({ 
 });
 
 test("键盘、窄屏和自动化无障碍扫描无严重问题", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await ready(page);
   await page.getByRole("button", { name: "打开任务列表" }).click();

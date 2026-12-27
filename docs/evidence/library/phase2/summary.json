@@ -1,0 +1,1060 @@
+{
+  "date": "2026-10-23",
+  "generatedAt": "2026-10-23T02:57:31.622380+00:00",
+  "scope": "DOCX/text PDF implementation; complete controlled product QA and change evaluation; declared-capacity acceptance",
+  "engineering": {
+    "tests": {
+      "tests": 356,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "moduleLineCoverage": {
+      "modules/domain": {
+        "covered": 341,
+        "missed": 48,
+        "ratio": 0.8766066838046273
+      },
+      "modules/application": {
+        "covered": 238,
+        "missed": 41,
+        "ratio": 0.8530465949820788
+      },
+      "modules/persistence": {
+        "covered": 1179,
+        "missed": 57,
+        "ratio": 0.9538834951456311
+      },
+      "modules/workspace": {
+        "covered": 540,
+        "missed": 119,
+        "ratio": 0.8194233687405159
+      },
+      "modules/java-analyzer": {
+        "covered": 503,
+        "missed": 39,
+        "ratio": 0.9280442804428044
+      },
+      "modules/context-engine": {
+        "covered": 735,
+        "missed": 45,
+        "ratio": 0.9423076923076923
+      },
+      "modules/tool-spi": {
+        "covered": 404,
+        "missed": 33,
+        "ratio": 0.9244851258581236
+      },
+      "modules/sandbox-docker": {
+        "covered": 268,
+        "missed": 52,
+        "ratio": 0.8375
+      },
+      "modules/tool-filesystem": {
+        "covered": 319,
+        "missed": 49,
+        "ratio": 0.8668478260869565
+      },
+      "modules/tool-git": {
+        "covered": 85,
+        "missed": 14,
+        "ratio": 0.8585858585858586
+      },
+      "modules/tool-maven": {
+        "covered": 87,
+        "missed": 2,
+        "ratio": 0.9775280898876404
+      },
+      "modules/model-spi": {
+        "covered": 263,
+        "missed": 28,
+        "ratio": 0.9037800687285223
+      },
+      "modules/model-spring-ai": {
+        "covered": 211,
+        "missed": 32,
+        "ratio": 0.8683127572016461
+      },
+      "modules/durable-state": {
+        "covered": 83,
+        "missed": 12,
+        "ratio": 0.8736842105263158
+      },
+      "modules/observability": {
+        "covered": 261,
+        "missed": 58,
+        "ratio": 0.8181818181818182
+      },
+      "modules/verification": {
+        "covered": 172,
+        "missed": 18,
+        "ratio": 0.9052631578947369
+      },
+      "modules/agent-runtime": {
+        "covered": 1582,
+        "missed": 286,
+        "ratio": 0.8468950749464668
+      },
+      "modules/java-project-mcp": {
+        "covered": 212,
+        "missed": 46,
+        "ratio": 0.8217054263565892
+      },
+      "modules/eval-harness": {
+        "covered": 1263,
+        "missed": 235,
+        "ratio": 0.8431241655540721
+      },
+      "apps/server": {
+        "covered": 3407,
+        "missed": 645,
+        "ratio": 0.8408193484698914
+      },
+      "apps/cli": {
+        "covered": 350,
+        "missed": 67,
+        "ratio": 0.8393285371702638
+      }
+    },
+    "testExecution": {
+      "fullReactorFunctionalTests": 355,
+      "additionalStorageQuotaTests": 1,
+      "supplementaryRasterPdfTest": "DocumentParserWorkerTest re-run after adding a raster-only PDF assertion; included in the 356 count",
+      "finalGateCommand": "./mvnw -q verify -DskipTests",
+      "finalGateExitCode": 0,
+      "reasonTestsNotRepeatedAtLastGate": "Only test-source formatting and the separately-run new storage assertion changed. All production bytecode was verified identical to the completed functional-test run.",
+      "productionBytecodeUnchanged": true,
+      "coverageMinimumNotChanged": 0.8
+    },
+    "webProductionBuild": "PASS",
+    "webFullRegression": {
+      "startTime": "2026-10-23T02:14:14.910Z",
+      "duration": 272771.494,
+      "expected": 22,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "webFinalLibraryRegression": {
+      "startTime": "2026-10-23T02:40:03.240Z",
+      "duration": 25809.187,
+      "expected": 3,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "databases": [
+      "H2",
+      "PostgreSQL 16"
+    ],
+    "dockerIntegration": "PASS"
+  },
+  "binary": {
+    "finalJarSha256": "a4712b05e0532d6469a9c175022fed75a96c96509a5f9ef5c9c4d61e918a67eb",
+    "bytes": 78036151,
+    "previousPhaseJarBytes": 55567055,
+    "qualityAndRichUiEvaluatedJarSha256": "1ed9146dd8b9ee4267f9c0aa2ae28adf8da667ad958a87e16f4ab7ef500f0a2b",
+    "evaluationBinaryNote": "Fixed phase-2 candidate preserved throughout all QA comparisons and six scenarios. Later parser resource-closing/static fixes and UI version-ownership guard do not change the evaluated MD QA route/context. Final binary additionally passed Java gates and 3 browser scenarios."
+  },
+  "capacity": {
+    "documents": 200,
+    "currentChunks": 10000,
+    "targetWarmP95Millis": 300,
+    "cold": {
+      "p95Millis": 651.763167,
+      "minMillis": 651.763167,
+      "timingsMillis": [
+        651.763167
+      ],
+      "samples": 1,
+      "maxMillis": 651.763167
+    },
+    "warm": {
+      "p95Millis": 65.380875,
+      "minMillis": 19.686458,
+      "timingsMillis": [
+        22.417583,
+        21.826792,
+        22.027375,
+        20.288417,
+        21.382875,
+        33.930333,
+        21.967041,
+        21.141417,
+        22.499084,
+        21.420458,
+        26.304875,
+        32.027333,
+        22.629792,
+        22.616917,
+        20.404084,
+        21.78475,
+        21.903458,
+        21.857584,
+        19.686458,
+        21.327333,
+        25.041375,
+        21.701709,
+        20.600542,
+        22.191458,
+        20.720083,
+        21.16825,
+        21.4895,
+        23.361416,
+        92.760666,
+        68.076666,
+        23.031333,
+        27.509667,
+        27.407917,
+        29.31675,
+        39.568833,
+        65.380875,
+        30.255208,
+        23.719291,
+        24.628875,
+        25.295792,
+        25.321875,
+        26.091833,
+        40.019417,
+        29.378834,
+        31.541,
+        24.516084,
+        31.907208,
+        20.7205,
+        24.246917,
+        23.936125
+      ],
+      "samples": 50,
+      "maxMillis": 92.760666
+    },
+    "restartRebuild": {
+      "p95Millis": 338.370375,
+      "minMillis": 338.370375,
+      "timingsMillis": [
+        338.370375
+      ],
+      "samples": 1,
+      "maxMillis": 338.370375
+    },
+    "twoConcurrentImports": {
+      "p95Millis": 1444.5695,
+      "minMillis": 22.152459,
+      "timingsMillis": [
+        22.50575,
+        37.618291,
+        22.152459,
+        23.917208,
+        23.428791,
+        1444.5695,
+        58.019708,
+        34.329333,
+        54.763291,
+        33.260042,
+        1445.148208,
+        63.0365,
+        42.765875,
+        40.013208,
+        44.861833,
+        1194.842667,
+        24.27775,
+        25.094375,
+        24.807958,
+        857.533667,
+        60.248083,
+        81.767,
+        31.099833,
+        32.231541,
+        1088.918917,
+        53.070708,
+        36.856875,
+        36.702834,
+        1340.896958,
+        58.175709
+      ],
+      "samples": 30,
+      "maxMillis": 1445.148208
+    },
+    "passed": true,
+    "storageQuota": {
+      "acceptedOriginalBytes": 520093717,
+      "oldReadyVersionRetained": true,
+      "outcomes": [
+        "项目资料与历史原件超过 500 MiB 上限",
+        "ACCEPTED"
+      ],
+      "limitBytes": 524288000,
+      "storedBytes": 520565373,
+      "rawFileBytes": 520093717,
+      "elapsedMillis": 1148.046417,
+      "scope": "Real raw-file admission and retained-version quota; payloads intentionally left queued"
+    },
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "physicalMemoryBytes": 34359738368
+    },
+    "scopeLimit": "Fixed synthetic count-capacity corpus and conservative 500 MiB admission. Not a production-distribution or arbitrary-document-complexity guarantee."
+  },
+  "modelQuality": {
+    "conditions": {
+      "AUTO": {
+        "questions": 120,
+        "answerableCorrect": 66,
+        "answerable": 96,
+        "answerableAccuracy": 0.6875,
+        "documentOnlyCorrect": 66,
+        "documentOnly": 72,
+        "comparisonCorrect": 0,
+        "comparison": 24,
+        "unknownCorrect": 15,
+        "unknown": 24,
+        "returnedDocumentCitations": 221,
+        "returnedSourceCitations": 0,
+        "invalidCitations": 0,
+        "actualFailedTurns": 0,
+        "modelCalls": 240,
+        "serverRecordedTokens": 469951,
+        "wallMedianMillis": 15132.236521007144,
+        "wallP95Millis": 24125.294834026136,
+        "perRepetition": [
+          {
+            "repetition": 1,
+            "answerableCorrect": 22,
+            "answerable": 32,
+            "unknownCorrect": 5,
+            "unknown": 8,
+            "documentOnlyCorrect": 22,
+            "documentOnly": 24,
+            "comparisonCorrect": 0,
+            "comparison": 8
+          },
+          {
+            "repetition": 2,
+            "answerableCorrect": 22,
+            "answerable": 32,
+            "unknownCorrect": 5,
+            "unknown": 8,
+            "documentOnlyCorrect": 22,
+            "documentOnly": 24,
+            "comparisonCorrect": 0,
+            "comparison": 8
+          },
+          {
+            "repetition": 3,
+            "answerableCorrect": 22,
+            "answerable": 32,
+            "unknownCorrect": 5,
+            "unknown": 8,
+            "documentOnlyCorrect": 22,
+            "documentOnly": 24,
+            "comparisonCorrect": 0,
+            "comparison": 8
+          }
+        ]
+      },
+      "OFF": {
+        "questions": 120,
+        "answerableCorrect": 0,
+        "answerable": 96,
+        "answerableAccuracy": 0.0,
+        "documentOnlyCorrect": 0,
+        "documentOnly": 72,
+        "comparisonCorrect": 0,
+        "comparison": 24,
+        "unknownCorrect": 24,
+        "unknown": 24,
+        "returnedDocumentCitations": 0,
+        "returnedSourceCitations": 0,
+        "invalidCitations": 0,
+        "actualFailedTurns": 0,
+        "modelCalls": 120,
+        "serverRecordedTokens": 96476,
+        "wallMedianMillis": 5319.008437494631,
+        "wallP95Millis": 9243.270999984816,
+        "perRepetition": [
+          {
+            "repetition": 1,
+            "answerableCorrect": 0,
+            "answerable": 32,
+            "unknownCorrect": 8,
+            "unknown": 8,
+            "documentOnlyCorrect": 0,
+            "documentOnly": 24,
+            "comparisonCorrect": 0,
+            "comparison": 8
+          },
+          {
+            "repetition": 2,
+            "answerableCorrect": 0,
+            "answerable": 32,
+            "unknownCorrect": 8,
+            "unknown": 8,
+            "documentOnlyCorrect": 0,
+            "documentOnly": 24,
+            "comparisonCorrect": 0,
+            "comparison": 8
+          },
+          {
+            "repetition": 3,
+            "answerableCorrect": 0,
+            "answerable": 32,
+            "unknownCorrect": 8,
+            "unknown": 8,
+            "documentOnlyCorrect": 0,
+            "documentOnly": 24,
+            "comparisonCorrect": 0,
+            "comparison": 8
+          }
+        ]
+      }
+    },
+    "contextSize": 16384,
+    "temperature": 0,
+    "datasetVersion": "project-library-quality-40-v1",
+    "datasetSha256": "de7509854e4b202a6d41dac42fbe0782603347a882bab8f85a9f03f58cdf99ae",
+    "reviewer": "Codex assistant whole-answer review; not independent human/expert scoring",
+    "targetAnswerableAccuracy": 0.9,
+    "contradictionDetection": {
+      "correct": 0,
+      "questions": 12
+    },
+    "actualPackedRecallMacro": 0.96875,
+    "actualPackedRecallMicro": 0.9714285714285714,
+    "packedFragmentCoverage": [
+      {
+        "question": "c01",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c02",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c03",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c04",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c05",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c06",
+        "repetition": 1,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "c07",
+        "repetition": 1,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "c08",
+        "repetition": 1,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "d01",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d02",
+        "repetition": 1,
+        "hits": 0,
+        "required": 1
+      },
+      {
+        "question": "d03",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d04",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d05",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d06",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d07",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d08",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d09",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d10",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d11",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d12",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d13",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d14",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d15",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d16",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d17",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d18",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d19",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d20",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d21",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d22",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d23",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d24",
+        "repetition": 1,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c01",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c02",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c03",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c04",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c05",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c06",
+        "repetition": 2,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "c07",
+        "repetition": 2,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "c08",
+        "repetition": 2,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "d01",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d02",
+        "repetition": 2,
+        "hits": 0,
+        "required": 1
+      },
+      {
+        "question": "d03",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d04",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d05",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d06",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d07",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d08",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d09",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d10",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d11",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d12",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d13",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d14",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d15",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d16",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d17",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d18",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d19",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d20",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d21",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d22",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d23",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d24",
+        "repetition": 2,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c01",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c02",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c03",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c04",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c05",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "c06",
+        "repetition": 3,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "c07",
+        "repetition": 3,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "c08",
+        "repetition": 3,
+        "hits": 2,
+        "required": 2
+      },
+      {
+        "question": "d01",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d02",
+        "repetition": 3,
+        "hits": 0,
+        "required": 1
+      },
+      {
+        "question": "d03",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d04",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d05",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d06",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d07",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d08",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d09",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d10",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d11",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d12",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d13",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d14",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d15",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d16",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d17",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d18",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d19",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d20",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d21",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d22",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d23",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      },
+      {
+        "question": "d24",
+        "repetition": 3,
+        "hits": 1,
+        "required": 1
+      }
+    ],
+    "sourceFixturesAvailableViaApi": 8,
+    "qualityGatePassed": false,
+    "scopeNote": "End-to-end product path, including routing and evidence selection. OFF usually returns an evidence-insufficient response before answer generation; it is not a blind model-capability baseline. No independent human/expert grading or statistical production claim."
+  },
+  "changeScenarios": {
+    "count": 6,
+    "successes": 0,
+    "failures": [
+      {
+        "case": "daily-limit",
+        "runId": "run-4e179d4d-fb14-46fa-9f6f-3079d8646e44",
+        "reason": "NO_PROGRESS: repeated action/result without new information",
+        "testUnchanged": true,
+        "sourceChanged": false
+      },
+      {
+        "case": "access-ttl",
+        "runId": "run-67dbc7eb-3b94-4ac8-96c5-35af6733a121",
+        "reason": "NO_PROGRESS: repeated action/result without new information",
+        "testUnchanged": true,
+        "sourceChanged": false
+      },
+      {
+        "case": "refund-retention",
+        "runId": "run-1b1ae7e3-1069-4e96-83d5-f64773777e55",
+        "reason": "NO_PROGRESS: repeated action/result without new information",
+        "testUnchanged": true,
+        "sourceChanged": false
+      },
+      {
+        "case": "audit-approvers",
+        "runId": "run-33ba1ac4-9602-4c71-9bcd-3fcaf129b713",
+        "reason": "NO_PROGRESS: repeated action/result without new information",
+        "testUnchanged": true,
+        "sourceChanged": false
+      },
+      {
+        "case": "notification-retries",
+        "runId": "run-185b3773-eecd-4382-876f-eaf9ddf5c96d",
+        "reason": "NO_PROGRESS: repeated action/result without new information",
+        "testUnchanged": true,
+        "sourceChanged": false
+      },
+      {
+        "case": "limit-http-status",
+        "runId": "run-330c83a2-0bf4-4af2-8113-0224cd7c908a",
+        "reason": "NO_PROGRESS: repeated action/result without new information",
+        "testUnchanged": true,
+        "sourceChanged": false
+      }
+    ]
+  },
+  "formatIntegration": {
+    "nativeUiDocuments": 5,
+    "supplementaryRealModelProbes": 2,
+    "wordLocator": "Word 段落 1",
+    "pdfLocator": "PDF 第 2 页",
+    "platform": "macOS with verified sandbox-exec; other platforms reject DOCX/PDF until equivalent isolation is verified"
+  },
+  "releaseDecision": "Format and declared-capacity checks passed. Model-quality release gate FAILED; no claim of reliable specification/code comparison or higher task success."
+}

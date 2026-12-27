@@ -38,12 +38,14 @@ public final class GitWorkspaceService implements WorkspaceService {
   private final Path repositoryCache;
   private final Path worktreeRoot;
   private final GitCommandRunner git;
+  private final DirectoryWorkspaces directories;
 
   public GitWorkspaceService(Path managedRoot, Duration commandTimeout, int maxOutputCharacters) {
     this.managedRoot = managedRoot.toAbsolutePath().normalize();
     this.repositoryCache = this.managedRoot.resolve("repositories");
     this.worktreeRoot = this.managedRoot.resolve("worktrees");
     this.git = new GitCommandRunner(commandTimeout, maxOutputCharacters);
+    this.directories = new DirectoryWorkspaces(this, this.managedRoot);
     createDirectories(repositoryCache);
     createDirectories(worktreeRoot);
   }
@@ -74,7 +76,47 @@ public final class GitWorkspaceService implements WorkspaceService {
   }
 
   @Override
+  public RepositoryInspection openDirectory(String path) {
+    return directories.inspect(path);
+  }
+
+  @Override
+  public Project snapshot(Project project) {
+    return project.direct() ? directories.snapshot(project) : project;
+  }
+
+  @Override
+  public Project sourceAtRevision(Project project, String revision) {
+    return project.direct() ? directories.source(project, revision) : project;
+  }
+
+  @Override
+  public Project baseline(Project project, RunId runId) {
+    return project.direct() ? directories.baseline(project, runId) : project;
+  }
+
+  @Override
+  public void recordOutcome(Project project, RunId runId) {
+    if (project.direct()) {
+      directories.recordOutcome(project, runId);
+    }
+  }
+
+  @Override
+  public Project outcome(Project project, RunId runId) {
+    return project.direct() ? directories.outcome(project, runId) : project;
+  }
+
+  @Override
+  public String reviewPath(Project project, RunId runId, WorkspaceDescriptor descriptor) {
+    return project.direct() ? directories.reviewPath(project, runId) : descriptor.path();
+  }
+
+  @Override
   public WorkspaceDescriptor create(Project project, RunId runId) {
+    if (project.direct()) {
+      return directories.create(project, runId);
+    }
     requireSafeId(runId.value());
     var workspaceId = new WorkspaceId(runId.value());
     var workspacePath = managedChild(worktreeRoot, workspaceId.value());
@@ -118,6 +160,9 @@ public final class GitWorkspaceService implements WorkspaceService {
     if (!workspaceId.value().equals(runId.value())) {
       throw new WorkspaceException("Workspace does not belong to the requested run");
     }
+    if (project.direct()) {
+      return directories.open(project, runId);
+    }
     requireSafeId(workspaceId.value());
     var workspacePath = managedChild(worktreeRoot, workspaceId.value());
     if (Files.notExists(workspacePath)) {
@@ -133,6 +178,9 @@ public final class GitWorkspaceService implements WorkspaceService {
 
   @Override
   public void cleanup(Project project, RunId runId, WorkspaceId workspaceId) {
+    if (project.direct()) {
+      return;
+    }
     if (!workspaceId.value().equals(runId.value())) {
       throw new WorkspaceException("Workspace does not belong to the requested run");
     }
@@ -403,7 +451,8 @@ public final class GitWorkspaceService implements WorkspaceService {
         Files.write(target, file.content());
       }
       git.run(temporary, List.of("init", "--quiet"));
-      git.run(temporary, List.of("add", "--all"));
+      git.run(temporary, List.of("config", "core.fileMode", "false"));
+      git.run(temporary, List.of("add", "--force", "--all"));
       git.run(
           temporary,
           List.of(

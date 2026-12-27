@@ -1,0 +1,257 @@
+{
+  "modelContextSize": 16384,
+  "scope": "Two supplementary format integration probes, excluded from the fixed 240-question comparison",
+  "results": [
+    {
+      "filename": "rules.docx",
+      "turn": {
+        "id": "turn-34251766-a6f5-4f8e-bd81-e17f57289375",
+        "conversationId": "conversation-28513f1b-5228-4413-a6e5-e8275066c7fe",
+        "sequence": 1,
+        "preference": "AUTO",
+        "content": "仅依据所选 Word 资料回答：转账需求中的每日限额是多少？请引用对应段落，不创建任务。",
+        "status": "COMPLETED",
+        "result": {
+          "kind": "PROJECT_QA",
+          "taskMode": "",
+          "answer": "根据所选 Word 资料，转账需求中的每日限额是十万元。",
+          "reason": "The user is asking about a specific limit in the project-b64f8aa6-30d8-41da-890a-52f4dfec548d project related to daily transfer limits. This is a question about the project's specifications and does not require execution of any code changes.",
+          "evidence": [],
+          "metrics": {
+            "libraryDigest": "f69d4a5e50664e5f16d660c44ff25a05b902e17424f9a09dcafc2f014dd7e799",
+            "materials": "DOCUMENT",
+            "costUsd": "0",
+            "libraryStatus": "AVAILABLE",
+            "memoryMillis": "16",
+            "modelCalls": "2",
+            "libraryCount": "3",
+            "memoryStatus": "AVAILABLE",
+            "libraryCited": "1",
+            "sourceOmitted": "0",
+            "durationMillis": "12754",
+            "tokens": "2185",
+            "transientRetries": "0",
+            "memoryCount": "0"
+          },
+          "documentEvidence": [
+            {
+              "id": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201-0",
+              "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+              "documentId": "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e",
+              "versionId": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201",
+              "title": "rules.docx",
+              "section": "Word 段落 1",
+              "startLine": 1,
+              "endLine": 3,
+              "text": "# Word 段落 1\n转账需求：每日限额十万元。\n",
+              "sha256": "a9d06233d57bea3d66332a1ddf5eb2fbfc7ea1938d90b659e985bd042272d969",
+              "ordinal": 0
+            }
+          ]
+        },
+        "taskId": null,
+        "runId": null,
+        "error": "",
+        "attempts": 1,
+        "owner": "chat-464d3470-365f-4ab4-97b2-22d0e3342e53",
+        "leaseExpiresAt": "2026-10-23T02:51:02.750406Z",
+        "createdAt": "2026-10-23T02:48:32.749093Z",
+        "updatedAt": "2026-10-23T02:48:45.511396Z",
+        "library": {
+          "mode": "SELECTED",
+          "documentIds": [
+            "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e"
+          ]
+        }
+      },
+      "usage": {
+        "ownerType": "TURN",
+        "ownerId": "turn-34251766-a6f5-4f8e-bd81-e17f57289375",
+        "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+        "status": "AVAILABLE",
+        "selection": {
+          "mode": "SELECTED",
+          "documentIds": [
+            "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e"
+          ]
+        },
+        "query": "仅依据所选 Word 资料回答：转账需求中的每日限额是多少？请引用对应段落，不创建任务。",
+        "versions": [
+          {
+            "documentId": "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e",
+            "versionId": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201",
+            "title": "rules.docx",
+            "originalSha256": "fa6da79d6fd710b0fe49c38c49a81cc43f7f1b4e00090042cdfba6e8a244b96e",
+            "parserVersion": "poi-5.5.1-structure-v1"
+          }
+        ],
+        "chunks": [
+          {
+            "id": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201-0",
+            "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+            "documentId": "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e",
+            "versionId": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201",
+            "title": "rules.docx",
+            "section": "Word 段落 1",
+            "startLine": 1,
+            "endLine": 3,
+            "text": "# Word 段落 1\n转账需求：每日限额十万元。\n",
+            "sha256": "a9d06233d57bea3d66332a1ddf5eb2fbfc7ea1938d90b659e985bd042272d969",
+            "ordinal": 0
+          },
+          {
+            "id": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201-2",
+            "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+            "documentId": "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e",
+            "versionId": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201",
+            "title": "rules.docx",
+            "section": "Word 段落 2",
+            "startLine": 8,
+            "endLine": 11,
+            "text": "# Word 段落 2\n表格后的接口 POST /api/transfers\n\n",
+            "sha256": "84281e5ca0bfe43bc2f305c404dbd2a2e13c30b63c09631d7f2aaf1921ae2031",
+            "ordinal": 2
+          },
+          {
+            "id": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201-1",
+            "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+            "documentId": "doc-41c4b494-700b-4178-842c-f1d6ea8ab30e",
+            "versionId": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201",
+            "title": "rules.docx",
+            "section": "Word 表格 1",
+            "startLine": 4,
+            "endLine": 7,
+            "text": "# Word 表格 1\n表格 1 行 1 | 字段 | 类型\n表格 1 行 2 | amount_cents | BIGINT 整数分\n",
+            "sha256": "6d063f1134377a2c1046c4cf7ac680647ba7bd8b13572cd06e5c6ac05a844250",
+            "ordinal": 1
+          }
+        ],
+        "tokenBudget": 2000,
+        "tokens": 539,
+        "omissions": [],
+        "digest": "f69d4a5e50664e5f16d660c44ff25a05b902e17424f9a09dcafc2f014dd7e799",
+        "createdAt": "2026-10-23T02:48:40.108041Z",
+        "reason": "项目内中文词法检索；已固定可查版本和实际片段"
+      }
+    },
+    {
+      "filename": "rules.pdf",
+      "turn": {
+        "id": "turn-3826da4b-dd34-4b00-b15e-9f1d1ee47557",
+        "conversationId": "conversation-07c3be52-3ee9-449d-b904-0b5f45da9053",
+        "sequence": 1,
+        "preference": "AUTO",
+        "content": "What is the Refund window in the selected PDF? Quote the page. Answer the question directly; do not create a task.",
+        "status": "COMPLETED",
+        "result": {
+          "kind": "CHAT",
+          "taskMode": "",
+          "answer": "Refund window: 7 days",
+          "reason": "The user is asking about a specific detail in a PDF document related to project-b64f8aa6-30d8-41da-890a-52f4dfec548d.",
+          "evidence": [],
+          "metrics": {
+            "libraryDigest": "ad87fc968c92b628cab72e0a310e9db848cfbef03b72c3f50ecec905573c5558",
+            "materials": "DOCUMENT",
+            "costUsd": "0",
+            "libraryStatus": "AVAILABLE",
+            "memoryMillis": "32",
+            "modelCalls": "2",
+            "libraryCount": "2",
+            "memoryStatus": "AVAILABLE",
+            "libraryCited": "1",
+            "sourceOmitted": "0",
+            "durationMillis": "12598",
+            "tokens": "1830",
+            "transientRetries": "0",
+            "memoryCount": "0"
+          },
+          "documentEvidence": [
+            {
+              "id": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015-1",
+              "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+              "documentId": "doc-73670168-0fc0-425c-a0d2-1de03ef4506b",
+              "versionId": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015",
+              "title": "rules.pdf",
+              "section": "PDF 第 2 页",
+              "startLine": 4,
+              "endLine": 7,
+              "text": "# PDF 第 2 页\nRefund window: 7 days\n\n",
+              "sha256": "aa1e7cc72091fb56623b7cf9b6c03f644291cd198c8e8272d7b6ba2d9e5b9d40",
+              "ordinal": 1
+            }
+          ]
+        },
+        "taskId": null,
+        "runId": null,
+        "error": "",
+        "attempts": 1,
+        "owner": "chat-464d3470-365f-4ab4-97b2-22d0e3342e53",
+        "leaseExpiresAt": "2026-10-23T02:51:02.756613Z",
+        "createdAt": "2026-10-23T02:48:32.749093Z",
+        "updatedAt": "2026-10-23T02:48:45.355497Z",
+        "library": {
+          "mode": "SELECTED",
+          "documentIds": [
+            "doc-73670168-0fc0-425c-a0d2-1de03ef4506b"
+          ]
+        }
+      },
+      "usage": {
+        "ownerType": "TURN",
+        "ownerId": "turn-3826da4b-dd34-4b00-b15e-9f1d1ee47557",
+        "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+        "status": "AVAILABLE",
+        "selection": {
+          "mode": "SELECTED",
+          "documentIds": [
+            "doc-73670168-0fc0-425c-a0d2-1de03ef4506b"
+          ]
+        },
+        "query": "What is the Refund window in the selected PDF? Quote the page. Answer the question directly; do not create a task.",
+        "versions": [
+          {
+            "documentId": "doc-73670168-0fc0-425c-a0d2-1de03ef4506b",
+            "versionId": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015",
+            "title": "rules.pdf",
+            "originalSha256": "5d1f7a06bd13d5e06b59f547f3745feb152606b471016ae23d3af60d93aae4ac",
+            "parserVersion": "pdfbox-3.0.8-pages-v1"
+          }
+        ],
+        "chunks": [
+          {
+            "id": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015-1",
+            "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+            "documentId": "doc-73670168-0fc0-425c-a0d2-1de03ef4506b",
+            "versionId": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015",
+            "title": "rules.pdf",
+            "section": "PDF 第 2 页",
+            "startLine": 4,
+            "endLine": 7,
+            "text": "# PDF 第 2 页\nRefund window: 7 days\n\n",
+            "sha256": "aa1e7cc72091fb56623b7cf9b6c03f644291cd198c8e8272d7b6ba2d9e5b9d40",
+            "ordinal": 1
+          },
+          {
+            "id": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015-0",
+            "projectId": "project-b64f8aa6-30d8-41da-890a-52f4dfec548d",
+            "documentId": "doc-73670168-0fc0-425c-a0d2-1de03ef4506b",
+            "versionId": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015",
+            "title": "rules.pdf",
+            "section": "PDF 第 1 页",
+            "startLine": 1,
+            "endLine": 3,
+            "text": "# PDF 第 1 页\nDaily limit: 100000 CNY\n",
+            "sha256": "48c72f4da2dd519d7366e5bc9b256eeaed5adf05bb3833c522418e101a1e1275",
+            "ordinal": 0
+          }
+        ],
+        "tokenBudget": 2000,
+        "tokens": 347,
+        "omissions": [],
+        "digest": "ad87fc968c92b628cab72e0a310e9db848cfbef03b72c3f50ecec905573c5558",
+        "createdAt": "2026-10-23T02:48:39.953494Z",
+        "reason": "项目内中文词法检索；已固定可查版本和实际片段"
+      }
+    }
+  ]
+}

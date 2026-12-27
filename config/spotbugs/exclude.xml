@@ -7,7 +7,7 @@
   <!-- The workspace failure is persisted before the original runtime failure is propagated. -->
   <Match>
     <Class name="io.legacypilot.application.service.StartRunUseCase" />
-    <Method name="start" />
+    <Method name="prepareWorkspace" />
     <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION" />
   </Match>
 </FindBugsFilter>

@@ -131,8 +131,41 @@ class PostgresLifecycleApiTest {
             .query(Integer.class)
             .single();
 
-    org.junit.jupiter.api.Assertions.assertEquals(6, appliedMigrations);
+    org.junit.jupiter.api.Assertions.assertEquals(10, appliedMigrations);
     org.junit.jupiter.api.Assertions.assertEquals(1, securityContexts);
+    var opened =
+        mvc.perform(
+                post("/api/v1/projects/open-directory")
+                    .with(user("developer-postgres").roles("DEVELOPER"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"path\":\"" + escape(sourceRepository.toString()) + "\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.workspaceMode").value("DIRECT"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    var directId = jsonValue(opened, "id");
+    for (var i = 0; i < 2; i++) {
+      var created =
+          mvc.perform(
+                  post("/api/v1/projects/{id}/tasks", directId)
+                      .with(user("developer-postgres").roles("DEVELOPER"))
+                      .contentType(MediaType.APPLICATION_JSON)
+                      .content("{\"requirement\":\"current directory change\"}"))
+              .andExpect(status().isCreated())
+              .andReturn()
+              .getResponse()
+              .getContentAsString();
+      var start =
+          mvc.perform(
+              post("/api/v1/tasks/{id}/runs", jsonValue(created, "id"))
+                  .with(user("developer-postgres").roles("DEVELOPER")));
+      if (i == 0) {
+        start.andExpect(status().isCreated());
+      } else {
+        start.andExpect(status().isConflict());
+      }
+    }
   }
 
   private static String jsonValue(String json, String field) {

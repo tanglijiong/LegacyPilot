@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-22",
+  "javaReactor": {
+    "tests": 273,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "javaVerifyExitCode": 0,
+  "webProductionBuildExitCode": 0,
+  "browserScenariosPassed": 19,
+  "browserScenariosFailed": 0,
+  "recall": {
+    "cases": 60,
+    "repeats": 3,
+    "queries": 180,
+    "hits": 180,
+    "recallAt8": 1.0,
+    "precision": 0.9375,
+    "p95Microseconds": 445
+  },
+  "localModel": {
+    "baselineUnknown": true,
+    "recallCorrect": true,
+    "approvalChatPreservedVersion": true,
+    "snapshotUnchanged": true,
+    "experienceRecalled": true,
+    "deletedMemoryRecalled": false,
+    "snapshotPreservedAfterDelete": true,
+    "runId": "run-4290eb57-6524-48f1-8ccd-b701fac57c9b",
+    "status": "SUCCEEDED"
+  }
+}

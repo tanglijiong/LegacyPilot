@@ -62,6 +62,20 @@ class GitSourceFileReaderTest {
   }
 
   @Test
+  void listsOnlyPinnedPathsAndValidatesReaderLimits() throws IOException {
+    var reader = new GitSourceFileReader(1024, Duration.ofSeconds(5));
+    Files.writeString(repository.resolve("uncommitted.txt"), "not in snapshot");
+    var paths = reader.paths(project);
+    assertTrue(paths.contains("source.txt"));
+    assertTrue(paths.contains("directory/child.txt"));
+    assertFalse(paths.contains("uncommitted.txt"));
+    assertThrows(
+        IllegalArgumentException.class, () -> new GitSourceFileReader(0, Duration.ofSeconds(1)));
+    assertThrows(
+        IllegalArgumentException.class, () -> new GitSourceFileReader(1024, Duration.ZERO));
+  }
+
+  @Test
   void readsContextFromPinnedRevisionAndReturnsStableHashes() throws IOException {
     var reader = new GitSourceFileReader(1024, Duration.ofSeconds(5));
     Files.writeString(repository.resolve("source.txt"), "changed working tree\n");

@@ -16,9 +16,41 @@ public record AgentCheckpoint(
     AgentAction pendingAction,
     String lastFailedDigest,
     int repeatedFailures,
-    String observation) {
+    String observation,
+    java.util.List<String> progressHistory) {
+
+  public AgentCheckpoint(
+      String runId,
+      RuntimeStatus status,
+      ChangePlan plan,
+      int steps,
+      int retries,
+      ModelUsage usage,
+      Instant startedAt,
+      Instant updatedAt,
+      AgentAction pendingAction,
+      String lastFailedDigest,
+      int repeatedFailures,
+      String observation) {
+    this(
+        runId,
+        status,
+        plan,
+        steps,
+        retries,
+        usage,
+        startedAt,
+        updatedAt,
+        pendingAction,
+        lastFailedDigest,
+        repeatedFailures,
+        observation,
+        java.util.List.of());
+  }
 
   public AgentCheckpoint {
+    progressHistory =
+        progressHistory == null ? java.util.List.of() : java.util.List.copyOf(progressHistory);
     Objects.requireNonNull(runId);
     Objects.requireNonNull(status);
     Objects.requireNonNull(usage);

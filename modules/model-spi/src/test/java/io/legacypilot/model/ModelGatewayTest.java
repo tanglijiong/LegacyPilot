@@ -52,6 +52,7 @@ class ModelGatewayTest {
     var error = assertThrows(ModelException.class, () -> gateway.generate(request(), Person.class));
 
     assertEquals(ModelErrorType.INVALID_RESPONSE, error.type());
+    assertEquals(2, error.usage().totalTokens());
     assertTrue(!error.getMessage().contains("secret"));
   }
 

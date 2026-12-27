@@ -13,4 +13,13 @@ public interface ProjectRepository {
   List<Project> findAll();
 
   void remove(ProjectId id);
+
+  default <T> T withWorkspaceSlot(Project project, java.util.function.Supplier<T> action) {
+    return withWorkspaceSlot(project, null, action);
+  }
+
+  default <T> T withWorkspaceSlot(
+      Project project, String excludedRun, java.util.function.Supplier<T> action) {
+    return action.get();
+  }
 }

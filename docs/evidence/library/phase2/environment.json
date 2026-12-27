@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-23",
+  "model": "hf.co/bartowski/deepseek-coder-v2-lite-instruct-gguf:q4_k_m",
+  "originalContextSize": 4096,
+  "evaluationContextSize": 16384,
+  "maximumEstimatedInputBudget": 12000,
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "physicalMemoryBytes": 34359738368
+  },
+  "engineArgsConfirmed": true,
+  "restoreRequired": false,
+  "restoredContextSize": 4096,
+  "restoredEngineArgsConfirmed": true
+}

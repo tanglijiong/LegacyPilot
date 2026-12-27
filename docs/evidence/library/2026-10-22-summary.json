@@ -1,0 +1,346 @@
+{
+  "date": "2026-10-22",
+  "generatedAt": "2026-10-22T14:54:29.142600+00:00",
+  "scope": "Project-scoped UTF-8 Markdown/TXT functional implementation",
+  "java": {
+    "command": "./mvnw -q verify",
+    "exitCode": 0,
+    "totals": {
+      "tests": 344,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "modules": {
+      "modules/domain": {
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/application": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/persistence": {
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/workspace": {
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/java-analyzer": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/context-engine": {
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/tool-spi": {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/sandbox-docker": {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/tool-filesystem": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/tool-git": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/tool-maven": {
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/model-spi": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/model-spring-ai": {
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/durable-state": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/observability": {
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/verification": {
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/agent-runtime": {
+        "tests": 43,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/java-project-mcp": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "modules/eval-harness": {
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "apps/server": {
+        "tests": 85,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "apps/cli": {
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "samples/banking-demo": {
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "minimumModuleLineCoverage": 0.8,
+    "moduleLineCoverage": {
+      "modules/domain": {
+        "covered": 341,
+        "missed": 43,
+        "ratio": 0.8880208333333334
+      },
+      "modules/application": {
+        "covered": 238,
+        "missed": 41,
+        "ratio": 0.8530465949820788
+      },
+      "modules/persistence": {
+        "covered": 1179,
+        "missed": 57,
+        "ratio": 0.9538834951456311
+      },
+      "modules/workspace": {
+        "covered": 540,
+        "missed": 119,
+        "ratio": 0.8194233687405159
+      },
+      "modules/java-analyzer": {
+        "covered": 503,
+        "missed": 39,
+        "ratio": 0.9280442804428044
+      },
+      "modules/context-engine": {
+        "covered": 727,
+        "missed": 46,
+        "ratio": 0.9404915912031048
+      },
+      "modules/tool-spi": {
+        "covered": 404,
+        "missed": 33,
+        "ratio": 0.9244851258581236
+      },
+      "modules/sandbox-docker": {
+        "covered": 268,
+        "missed": 52,
+        "ratio": 0.8375
+      },
+      "modules/tool-filesystem": {
+        "covered": 319,
+        "missed": 49,
+        "ratio": 0.8668478260869565
+      },
+      "modules/tool-git": {
+        "covered": 85,
+        "missed": 14,
+        "ratio": 0.8585858585858586
+      },
+      "modules/tool-maven": {
+        "covered": 87,
+        "missed": 2,
+        "ratio": 0.9775280898876404
+      },
+      "modules/model-spi": {
+        "covered": 263,
+        "missed": 28,
+        "ratio": 0.9037800687285223
+      },
+      "modules/model-spring-ai": {
+        "covered": 211,
+        "missed": 32,
+        "ratio": 0.8683127572016461
+      },
+      "modules/durable-state": {
+        "covered": 83,
+        "missed": 12,
+        "ratio": 0.8736842105263158
+      },
+      "modules/observability": {
+        "covered": 261,
+        "missed": 58,
+        "ratio": 0.8181818181818182
+      },
+      "modules/verification": {
+        "covered": 172,
+        "missed": 18,
+        "ratio": 0.9052631578947369
+      },
+      "modules/agent-runtime": {
+        "covered": 1582,
+        "missed": 286,
+        "ratio": 0.8468950749464668
+      },
+      "modules/java-project-mcp": {
+        "covered": 212,
+        "missed": 46,
+        "ratio": 0.8217054263565892
+      },
+      "modules/eval-harness": {
+        "covered": 1263,
+        "missed": 235,
+        "ratio": 0.8431241655540721
+      },
+      "apps/server": {
+        "covered": 3091,
+        "missed": 627,
+        "ratio": 0.8313609467455622
+      },
+      "apps/cli": {
+        "covered": 350,
+        "missed": 67,
+        "ratio": 0.8393285371702638
+      }
+    },
+    "gates": [
+      "format",
+      "checkstyle",
+      "spotbugs",
+      "jacoco",
+      "tests",
+      "package"
+    ],
+    "databases": [
+      "H2 upgrade through V10",
+      "real PostgreSQL 16 through V10"
+    ],
+    "integration": "real Docker sandbox checks"
+  },
+  "web": {
+    "productionBuild": "PASS",
+    "fullRegression": {
+      "startTime": "2026-10-22T14:16:15.768Z",
+      "duration": 167680.154,
+      "expected": 22,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "finalLibraryRegression": {
+      "startTime": "2026-10-22T14:53:08.440Z",
+      "duration": 27164.895999999997,
+      "expected": 3,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "details": "WEB_REGRESSION.md",
+    "model": "Deterministic fixture server; not model-quality evidence"
+  },
+  "serviceJar": {
+    "filename": "legacy-pilot-server-0.3.0-SNAPSHOT.jar",
+    "bytes": 55567055,
+    "sha256": "65edcb39e697510895c158d193a627784847e836d714dd35a67807da6c20b3f8"
+  },
+  "retrieval": {
+    "dataset": "synthetic-project-library-40-v1",
+    "corpusChunks": 48,
+    "summary": {
+      "questions": 120,
+      "answerableQuestions": 96,
+      "requiredFragments": 105,
+      "recallAt8": 0.9714285714285714,
+      "packedRecall": 0.9714285714285714,
+      "completeCandidateQuestionRate": 0.96875,
+      "completePackedQuestionRate": 0.96875,
+      "unsupportedQuestions": 24,
+      "unsupportedWithCandidates": 24,
+      "unsupportedWithPackedEvidence": 24,
+      "smallCorpusCandidateP95Millis": 1.803708,
+      "smallCorpusEndToEndSnapshotP95Millis": 4.707208,
+      "categories": {
+        "DOCUMENT": {
+          "questions": 72,
+          "requiredFragments": 72,
+          "recallAt8": 0.9583333333333334,
+          "packedRecall": 0.9583333333333334
+        },
+        "CODE_COMPARISON": {
+          "questions": 24,
+          "requiredFragments": 33,
+          "recallAt8": 1.0,
+          "packedRecall": 1.0
+        }
+      }
+    },
+    "details": "2026-10-22-recall.json"
+  },
+  "realModel": {
+    "details": "2026-10-22-local-model.json",
+    "successfulRun": "run-ac5455fd-82ae-48b0-8731-c1cdb5791121",
+    "scope": "One synthetic single-comment change with precise create_patch parameters and an independent demo approver identity",
+    "failedAttemptsPreserved": 3
+  },
+  "plannedValidationRemaining": [
+    "40-question real-model answers with human key-point and contradiction grading",
+    "Paired same-model on/off comparisons and six exploratory change scenarios",
+    "Capacity and cold/warm performance at 200 documents / 10000 current chunks"
+  ],
+  "productLimits": [
+    "UTF-8 MD/TXT only",
+    "Global deployment roles, no per-project member ACL",
+    "Manual refresh, no source watching",
+    "Historical content is retained, no automatic GC"
+  ]
+}

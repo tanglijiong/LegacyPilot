@@ -121,7 +121,7 @@ class DailyLimitAgentE2ETest {
               task.requirement(),
               workspace.root(),
               index,
-              new ContextRequest("daily transfer limit", 2_000, 20, 2),
+              new ContextRequest("daily transfer limit", 12_000, 20, 2),
               new RuntimeBudget(10, 2, 10_000, new BigDecimal("1"), Duration.ofMinutes(3)),
               "fake-replay");
       var result =

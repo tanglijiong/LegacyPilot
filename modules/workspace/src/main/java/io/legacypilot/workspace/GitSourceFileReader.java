@@ -22,9 +22,19 @@ import java.util.concurrent.TimeUnit;
 public final class GitSourceFileReader implements SourceFileReader {
 
   private static final int MAX_CONTEXT_LINES = 100;
+
   private static final int MAX_RETURNED_LINES = 2_000;
+
   private final long maxFileBytes;
+
   private final Duration timeout;
+  private io.legacypilot.application.port.WorkspaceService workspaces;
+
+  public GitSourceFileReader withWorkspaces(
+      io.legacypilot.application.port.WorkspaceService service) {
+    this.workspaces = service;
+    return this;
+  }
 
   public GitSourceFileReader(long maxFileBytes, Duration timeout) {
     if (maxFileBytes < 1 || timeout == null || timeout.isZero() || timeout.isNegative()) {
@@ -35,7 +45,20 @@ public final class GitSourceFileReader implements SourceFileReader {
   }
 
   @Override
+  public List<String> paths(Project project) {
+    var repository = validateRepositoryRoot(project.repositoryPath());
+    var tree =
+        runText(
+            repository,
+            List.of("ls-tree", "-r", "--name-only", "-z", project.baseRevision().value()));
+    return java.util.Arrays.stream(tree.split("\\x00")).filter(path -> !path.isBlank()).toList();
+  }
+
+  @Override
   public SourceSnippet read(Project project, SourceReadRequest request) {
+    if (project.direct() && workspaces != null) {
+      project = workspaces.sourceAtRevision(project, request.revision());
+    }
     if (!project.baseRevision().value().equalsIgnoreCase(request.revision())) {
       throw rejected(
           SourceAccessException.Reason.REVISION_MISMATCH,

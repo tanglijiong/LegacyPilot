@@ -45,13 +45,9 @@ public final class TransferService {
   }
 }
 `;
-const invalidVerificationReplacement = `package io.legacypilot.samples.banking;
-
-/** Intentionally invalid E2E verification fixture. */
-public final class TransferService {
-  this does not compile
-}
-`;
+const invalidVerificationReplacement = interviewDemoReplacement.replace(
+  "repository.save(transfer);", "repository.missingSave(transfer);",
+);
 const invalidVerificationSha256 = "252534414081d5a47adefdc4d7317dc63375b4e155d0866a3fd082aaa45f1861";
 function completion(content) {
   return JSON.stringify({
@@ -74,7 +70,7 @@ function readOnlyResult(mode) {
   const sectionNames = mode === "ANALYZE"
     ? ["entryPoints", "callPaths", "affectedComponents", "businessRules", "dataOperations", "risks", "recommendedTests"]
     : ["actors", "triggers", "mainFlow", "decisionRules", "stateChanges", "dataChanges", "exceptionFlows", "glossary"];
-  const claims = sectionNames.map((name) => `${name}: TransferService.transfer creates and saves a TransferRecord.`);
+  const claims = sectionNames.map((name) => `${name}: TransferService.transfer 创建并保存转账记录。`);
   return {
     type: "SUBMIT_RESULT",
     reason: "调查完成，提交固定 revision 的结构化结果。",
@@ -84,20 +80,53 @@ function readOnlyResult(mode) {
         claim: claims[index],
         symbol: "io.legacypilot.samples.banking.TransferService",
       }]])),
-      unknowns: ["E2E fixture does not define production persistence behavior."],
+      unknowns: ["测试样例未定义生产持久化行为。"],
     },
   };
 }
 
+function conversationAction(payload, prompt) {
+  const system = payload.messages?.[0]?.content ?? "";
+  const current = prompt.split("CURRENT USER MESSAGE:\n").at(-1).split("\nPinned source excerpts:")[0];
+  if (system.includes("You route ONE")) {
+    const libraryQuestion = /E2ELIB/.test(current);
+    const kind = /模糊/.test(current) ? "CLARIFY"
+      : /执行修改|按.*方案修改/.test(current) ? "TASK"
+      : /TransferService|app.py|边界条件|源代码/.test(current) ? "PROJECT_QA" : "CHAT";
+    return { kind, taskMode: kind === "TASK" ? "CHANGE" : "", reason: "识别当前用户请求",
+      question: kind === "CLARIFY" ? "请说明需要修改的文件。" : "", requirement: kind === "TASK" ? current : "",
+      materials: libraryQuestion ? kind === "PROJECT_QA" ? "BOTH" : "DOCUMENT" : kind === "CHAT" ? "NONE" : "SOURCE" };
+  }
+  if (system.includes("Return JSON answer") || system.includes("Return JSON answer and sourceIds")) {
+    if (prompt.includes("PROJECT DOCUMENT EVIDENCE")) {
+      const documentJson = prompt.split("PROJECT DOCUMENT EVIDENCE").at(-1).split("\n").slice(1).join("\n").split("\nPinned source excerpts:")[0];
+      try {
+        const chunks = JSON.parse(documentJson);
+        const schema = JSON.parse(system.split("Return JSON matching this schema: ").at(-1));
+        const allowed = schema.properties.sourceIds.items.enum ?? [];
+        const selected = chunks.filter((chunk) => allowed.includes(chunk.id));
+        if (selected.length) return { answer: `项目资料记载：${selected[0].text}`, sourceIds: selected.map((chunk) => chunk.id).slice(0, 2) };
+      } catch { /* Preserve normal responses when no complete document evidence was supplied. */ }
+    }
+    const source = prompt.includes("Pinned source excerpts:");
+    return { answer: source ? "转账写入集中在 TransferService，并直接调用仓储保存。" : "可以，我们继续讨论这个方案。", sourceIds: source ? ["source-1"] : [] };
+  }
+  return null;
+}
+
 function action(prompt) {
   const mode = prompt.match(/Task mode: (EXPLAIN|ANALYZE|CHANGE)/)?.[1] ?? "ANALYZE";
+  if (prompt.includes("[E2ELIB_CHANGE]")) {
+    if (!prompt.includes("Plan:")) return { version: 1, steps: ["按固定项目资料核对目录参数", "等待独立审批"], affectedFiles: ["app.py"], risk: "LOW", rationale: "在专用无 Git 目录验证项目资料任务依据。" };
+    return { type: "TOOL", tool: "create_patch", reason: "按固定资料准备变更并等待独立审批。", input: { path: "app.py", replacement: "DAILY_LIMIT = 70000\n" } };
+  }
   if (!prompt.includes("Plan:")) return plan(mode);
   if (mode !== "CHANGE") {
     return readOnlyResult(mode);
   }
   if (prompt.includes("[E2E_VERIFY_FAIL_ONCE]")) {
     if (verificationRecoveryState === "INITIAL") {
-      verificationRecoveryState = "INVALID_WRITTEN";
+      verificationRecoveryState = "VERIFICATION_FAILED";
       return {
         type: "TOOL",
         tool: "apply_patch",
@@ -150,7 +179,7 @@ function action(prompt) {
     input: {
       path: transferServicePath,
       expectedSha256: "0000000000000000000000000000000000000000000000000000000000000000",
-      replacement: "package io.legacypilot.samples.banking;\n",
+      replacement: interviewDemoReplacement,
     },
   };
 }
@@ -177,10 +206,15 @@ createServer((request, response) => {
       response.end('{"error":"deterministic E2E model failure"}');
       return;
     }
-    const delay = prompt.includes("[E2E_SLOW]") ? 1_500 : 0;
+    const delay = prompt.includes("[E2E_SLOW] 取消安全点") ? 4_000 : prompt.includes("[E2E_SLOW]") ? 1_500 : 0;
     setTimeout(() => {
       response.writeHead(200, { "Content-Type": "application/json" });
-      response.end(completion(action(prompt)));
+      let result = conversationAction(payload, prompt) ?? action(prompt);
+      // Match the registered create/apply contract; the server prepares the digest-bound apply action.
+      if (result.type === "TOOL" && result.tool === "apply_patch") {
+        result = { ...result, tool: "create_patch", input: { path: result.input.path, replacement: result.input.replacement } };
+      }
+      response.end(completion(result));
     }, delay);
   });
 }).listen(12435, "127.0.0.1");

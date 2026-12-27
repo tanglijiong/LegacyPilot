@@ -5,7 +5,19 @@ import java.util.Objects;
 public final class ModelException extends RuntimeException {
 
   private final ModelErrorType type;
+
   private final boolean retryable;
+
+  private transient ModelUsage usage = ModelUsage.NONE;
+
+  public ModelUsage usage() {
+    return Objects.requireNonNullElse(usage, ModelUsage.NONE);
+  }
+
+  public ModelException withUsage(ModelUsage value) {
+    this.usage = Objects.requireNonNull(value);
+    return this;
+  }
 
   public ModelException(ModelErrorType type, String message, boolean retryable) {
     super(message);

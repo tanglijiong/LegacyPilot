@@ -15,9 +15,15 @@ public final class RemoveProjectUseCase {
 
   public void remove(String projectId) {
     var id = new ProjectId(projectId);
-    if (projects.findById(id).isEmpty()) {
-      throw new ResourceNotFoundException("Project", projectId);
-    }
-    projects.remove(id);
+    var project =
+        projects
+            .findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Project", projectId));
+    projects.withWorkspaceSlot(
+        project,
+        () -> {
+          projects.remove(id);
+          return true;
+        });
   }
 }

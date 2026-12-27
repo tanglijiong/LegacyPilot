@@ -20,6 +20,7 @@ import io.legacypilot.tool.spi.ToolRegistry;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -30,8 +31,34 @@ public final class LegacyPilotMcpMain {
   private LegacyPilotMcpMain() {}
 
   public static void main(String[] arguments) throws java.io.IOException {
+    if (arguments.length == 4
+        && "--server".equals(arguments[0])
+        && "--project".equals(arguments[2])) {
+      try {
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var tools =
+            new ConnectedProjectTools(
+                URI.create(arguments[1]),
+                arguments[3],
+                System.getenv("LEGACY_PILOT_MCP_TOKEN"),
+                mapper);
+        new McpStdioServer(
+                new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)),
+                new PrintWriter(System.out, true, StandardCharsets.UTF_8),
+                tools,
+                mapper)
+            .serve();
+      } catch (IllegalArgumentException exception) {
+        System.err.println(
+            "Invalid MCP project connection. Configure --server HTTPS or loopback /api/v1,"
+                + " --project ID, and LEGACY_PILOT_MCP_TOKEN.");
+        System.exit(2);
+      }
+      return;
+    }
     if (arguments.length != 1) {
-      throw new IllegalArgumentException("Usage: LegacyPilotMcpMain <fixed-workspace>");
+      throw new IllegalArgumentException(
+          "Usage: LegacyPilotMcpMain <fixed-workspace> OR --server <api-base> --project <project-id>");
     }
     var workspace = Path.of(arguments[0]).toRealPath();
     var mapper = new ObjectMapper().findAndRegisterModules();

@@ -1,0 +1,909 @@
+{
+  "date": "2026-10-28",
+  "sdk": "official Python MCP SDK",
+  "sdkVersion": "2.3.0",
+  "mcpJarSha256": "e8886c6ea16aa4d656ce708c43ccaca4f8901131960bdaf87b1cf58d4e44ccb6",
+  "passed": true,
+  "scope": "Real service + executable JAR transport and evidence checks; no model invocation or new compilation",
+  "verificationFixture": "Synthetic stored NOT_RUN report; positive/negative report scoping additionally covered by server tests",
+  "sessions": [
+    {
+      "mode": "auto",
+      "protocolVersion": "2025-06-18",
+      "server": {
+        "name": "legacy-pilot-java-project",
+        "title": null,
+        "version": "0.3.0-SNAPSHOT",
+        "description": null,
+        "website_url": null,
+        "icons": null
+      },
+      "tools": [
+        "library.list_documents",
+        "library.read_version",
+        "library.search",
+        "project.info",
+        "project.read_source",
+        "project.search_source",
+        "verification.get_report"
+      ],
+      "calls": [
+        {
+          "tool": "project.info",
+          "arguments": {},
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "name": "synthetic-project-6520b1fd",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "workspaceMode": "DIRECT",
+            "capabilities": [
+              "source-search",
+              "source-read",
+              "verification-read"
+            ]
+          }
+        },
+        {
+          "tool": "project.search_source",
+          "arguments": {
+            "query": "daily limit"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "query": "daily limit",
+            "results": [
+              {
+                "path": "Policy.java",
+                "startLine": 1,
+                "endLine": 4,
+                "excerpt": "public class Policy {\n  // daily limit in yuan\n  int dailyLimit = 50000;\n}",
+                "contentSha256": "c5b45fdde47b97fa835d43d98c1d1a68ad73a3ccecae015bf9b36289d97c597b",
+                "excerptSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e"
+              }
+            ],
+            "truncated": false
+          }
+        },
+        {
+          "tool": "project.read_source",
+          "arguments": {
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4,
+            "totalLines": 4,
+            "content": "public class Policy {\n  // daily limit in yuan\n  int dailyLimit = 50000;\n}",
+            "contentSha256": "c5b45fdde47b97fa835d43d98c1d1a68ad73a3ccecae015bf9b36289d97c597b",
+            "requestedRangeSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "snippetSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "truncated": false
+          }
+        },
+        {
+          "tool": "project.read_source",
+          "arguments": {
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4,
+            "totalLines": 4,
+            "content": "public class Policy {\n  // daily limit in yuan\n  int dailyLimit = 50000;\n}",
+            "contentSha256": "c5b45fdde47b97fa835d43d98c1d1a68ad73a3ccecae015bf9b36289d97c597b",
+            "requestedRangeSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "snippetSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "truncated": false
+          }
+        },
+        {
+          "tool": "library.list_documents",
+          "arguments": {},
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "status": "AVAILABLE",
+            "documents": [
+              {
+                "id": "doc-044f309a-7bec-4da1-b2ab-e3865c10349a",
+                "title": "rules.docx",
+                "filename": "rules.docx",
+                "tags": [],
+                "enabled": true,
+                "status": "READY",
+                "currentVersionId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e",
+                "version": 2
+              },
+              {
+                "id": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+                "title": "policy.md",
+                "filename": "policy.md",
+                "tags": [],
+                "enabled": true,
+                "status": "READY",
+                "currentVersionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+                "version": 2
+              },
+              {
+                "id": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+                "title": "rules.pdf",
+                "filename": "rules.pdf",
+                "tags": [],
+                "enabled": true,
+                "status": "READY",
+                "currentVersionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72",
+                "version": 2
+              }
+            ]
+          }
+        },
+        {
+          "tool": "library.search",
+          "arguments": {
+            "query": "daily limit",
+            "limit": 5
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "status": "AVAILABLE",
+            "query": "daily limit",
+            "hits": [
+              {
+                "chunk": {
+                  "id": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72-0",
+                  "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+                  "documentId": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+                  "versionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72",
+                  "title": "rules.pdf",
+                  "section": "PDF 第 1 页",
+                  "startLine": 1,
+                  "endLine": 3,
+                  "text": "# PDF 第 1 页\nDaily limit: 100000 CNY\n",
+                  "sha256": "48c72f4da2dd519d7366e5bc9b256eeaed5adf05bb3833c522418e101a1e1275",
+                  "ordinal": 0
+                },
+                "originalSha256": "8caeb8350df23e170b3505fd7d3f17b7d2c79f7984fd0c36935251c3af37df56",
+                "textSha256": "1437b8fccf2b47910341d420bb14eec1e67a780fbe36c0c9fe0c58a808989532",
+                "parserVersion": "pdfbox-3.0.8-pages-v1",
+                "warnings": [
+                  "PDF 按页抽取并标注真实页号；双栏、表格的阅读顺序可能变化，请对照原件核对关键字段。",
+                  "未执行 OCR、脚本或附件。含少量文字的扫描页仍可能缺少图像内容；可抽取文字不代表页面完整。"
+                ],
+                "sectionTruncated": false
+              },
+              {
+                "chunk": {
+                  "id": "lv-da969146-4885-47b1-8f66-96b919541e5b-0",
+                  "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+                  "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+                  "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+                  "title": "policy.md",
+                  "section": "转账规范",
+                  "startLine": 1,
+                  "endLine": 3,
+                  "text": "# 转账规范\n个人 daily limit 为 100000 元。\n",
+                  "sha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                  "ordinal": 0
+                },
+                "originalSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "textSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "parserVersion": "utf8-structure-v1",
+                "warnings": [],
+                "sectionTruncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+            "title": "policy.md",
+            "filename": "policy.md",
+            "originalSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "textSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "snippetSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "parserVersion": "utf8-structure-v1",
+            "warnings": [],
+            "totalLines": 3,
+            "startLine": 1,
+            "endLine": 3,
+            "text": "# 转账规范\n个人 daily limit 为 100000 元。\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-da969146-4885-47b1-8f66-96b919541e5b-0",
+                "section": "转账规范",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-044f309a-7bec-4da1-b2ab-e3865c10349a",
+            "versionId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-044f309a-7bec-4da1-b2ab-e3865c10349a",
+            "versionId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e",
+            "title": "rules.docx",
+            "filename": "rules.docx",
+            "originalSha256": "dc1f2ed13ac05c0bfd2e1fbcefa00e290805e4c491fb983ea9307712a4fa57ba",
+            "textSha256": "b55851efa16010d3da709a2575809ad036a63f3fe57ed765ff15c5651bc9b6a7",
+            "snippetSha256": "b55851efa16010d3da709a2575809ad036a63f3fe57ed765ff15c5651bc9b6a7",
+            "parserVersion": "poi-5.5.1-structure-v1",
+            "warnings": [
+              "Word 按正文段落及表格顺序抽取，表格首行一并保留；不生成 Word 页码。",
+              "页眉页脚、批注、图片和嵌入对象未纳入正文，请核对原件；未执行宏或外部链接。"
+            ],
+            "totalLines": 11,
+            "startLine": 1,
+            "endLine": 11,
+            "text": "# Word 段落 1\n转账需求：每日限额十万元。\n\n# Word 表格 1\n表格 1 行 1 | 字段 | 类型\n表格 1 行 2 | amount_cents | BIGINT 整数分\n\n# Word 段落 2\n表格后的接口 POST /api/transfers\n\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e-0",
+                "section": "Word 段落 1",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "a9d06233d57bea3d66332a1ddf5eb2fbfc7ea1938d90b659e985bd042272d969",
+                "sectionTruncated": false
+              },
+              {
+                "chunkId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e-1",
+                "section": "Word 表格 1",
+                "startLine": 4,
+                "endLine": 7,
+                "sha256": "6d063f1134377a2c1046c4cf7ac680647ba7bd8b13572cd06e5c6ac05a844250",
+                "sectionTruncated": false
+              },
+              {
+                "chunkId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e-2",
+                "section": "Word 段落 2",
+                "startLine": 8,
+                "endLine": 11,
+                "sha256": "84281e5ca0bfe43bc2f305c404dbd2a2e13c30b63c09631d7f2aaf1921ae2031",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+            "versionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+            "versionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72",
+            "title": "rules.pdf",
+            "filename": "rules.pdf",
+            "originalSha256": "8caeb8350df23e170b3505fd7d3f17b7d2c79f7984fd0c36935251c3af37df56",
+            "textSha256": "1437b8fccf2b47910341d420bb14eec1e67a780fbe36c0c9fe0c58a808989532",
+            "snippetSha256": "1437b8fccf2b47910341d420bb14eec1e67a780fbe36c0c9fe0c58a808989532",
+            "parserVersion": "pdfbox-3.0.8-pages-v1",
+            "warnings": [
+              "PDF 按页抽取并标注真实页号；双栏、表格的阅读顺序可能变化，请对照原件核对关键字段。",
+              "未执行 OCR、脚本或附件。含少量文字的扫描页仍可能缺少图像内容；可抽取文字不代表页面完整。"
+            ],
+            "totalLines": 7,
+            "startLine": 1,
+            "endLine": 7,
+            "text": "# PDF 第 1 页\nDaily limit: 100000 CNY\n\n# PDF 第 2 页\nRefund window: 7 days\n\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72-0",
+                "section": "PDF 第 1 页",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "48c72f4da2dd519d7366e5bc9b256eeaed5adf05bb3833c522418e101a1e1275",
+                "sectionTruncated": false
+              },
+              {
+                "chunkId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72-1",
+                "section": "PDF 第 2 页",
+                "startLine": 4,
+                "endLine": 7,
+                "sha256": "aa1e7cc72091fb56623b7cf9b6c03f644291cd198c8e8272d7b6ba2d9e5b9d40",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "verification.get_report",
+          "arguments": {
+            "runId": "run-87b56f91-38ef-4697-846f-08ec7cffc6fc"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "runId": "run-87b56f91-38ef-4697-846f-08ec7cffc6fc",
+            "status": "CREATED",
+            "taskMode": "EXPLAIN",
+            "checks": [
+              {
+                "name": "maven-fixture",
+                "status": "NOT_RUN"
+              }
+            ]
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-10dacde7-1d90-4019-ab40-f101986bd68e",
+            "versionId": "lv-f7a4464d-52bb-499f-bf8c-0b60afe05055"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "NOT_FOUND",
+            "message": "Project tool request failed: NOT_FOUND"
+          }
+        },
+        {
+          "tool": "project.info",
+          "arguments": {
+            "projectId": "project-2915d4ea-c865-49a2-a7b0-3c0739936838"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "INVALID_ARGUMENT",
+            "message": "Project tool request failed: INVALID_ARGUMENT"
+          }
+        },
+        {
+          "tool": "project.read_source",
+          "arguments": {
+            "revision": "0000000000000000000000000000000000000000",
+            "path": "Policy.java"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "CONFLICT",
+            "message": "Project tool request failed: CONFLICT"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "legacy",
+      "protocolVersion": "2025-06-18",
+      "server": {
+        "name": "legacy-pilot-java-project",
+        "title": null,
+        "version": "0.3.0-SNAPSHOT",
+        "description": null,
+        "website_url": null,
+        "icons": null
+      },
+      "tools": [
+        "library.list_documents",
+        "library.read_version",
+        "library.search",
+        "project.info",
+        "project.read_source",
+        "project.search_source",
+        "verification.get_report"
+      ],
+      "calls": [
+        {
+          "tool": "project.info",
+          "arguments": {},
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "name": "synthetic-project-6520b1fd",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "workspaceMode": "DIRECT",
+            "capabilities": [
+              "source-search",
+              "source-read",
+              "verification-read"
+            ]
+          }
+        },
+        {
+          "tool": "project.search_source",
+          "arguments": {
+            "query": "daily limit"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "query": "daily limit",
+            "results": [
+              {
+                "path": "Policy.java",
+                "startLine": 1,
+                "endLine": 4,
+                "excerpt": "public class Policy {\n  // daily limit in yuan\n  int dailyLimit = 50000;\n}",
+                "contentSha256": "c5b45fdde47b97fa835d43d98c1d1a68ad73a3ccecae015bf9b36289d97c597b",
+                "excerptSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e"
+              }
+            ],
+            "truncated": false
+          }
+        },
+        {
+          "tool": "project.read_source",
+          "arguments": {
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4,
+            "totalLines": 4,
+            "content": "public class Policy {\n  // daily limit in yuan\n  int dailyLimit = 50000;\n}",
+            "contentSha256": "c5b45fdde47b97fa835d43d98c1d1a68ad73a3ccecae015bf9b36289d97c597b",
+            "requestedRangeSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "snippetSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "truncated": false
+          }
+        },
+        {
+          "tool": "project.read_source",
+          "arguments": {
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "revision": "c9d4694c4f56761dd72643493e582c44fce134ca",
+            "path": "Policy.java",
+            "startLine": 1,
+            "endLine": 4,
+            "totalLines": 4,
+            "content": "public class Policy {\n  // daily limit in yuan\n  int dailyLimit = 50000;\n}",
+            "contentSha256": "c5b45fdde47b97fa835d43d98c1d1a68ad73a3ccecae015bf9b36289d97c597b",
+            "requestedRangeSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "snippetSha256": "08c36b2927284c2944526dc5b4424cbf87f07637b52dccaa4c2d0817b9c6bd9e",
+            "truncated": false
+          }
+        },
+        {
+          "tool": "library.list_documents",
+          "arguments": {},
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "status": "AVAILABLE",
+            "documents": [
+              {
+                "id": "doc-044f309a-7bec-4da1-b2ab-e3865c10349a",
+                "title": "rules.docx",
+                "filename": "rules.docx",
+                "tags": [],
+                "enabled": true,
+                "status": "READY",
+                "currentVersionId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e",
+                "version": 2
+              },
+              {
+                "id": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+                "title": "policy.md",
+                "filename": "policy.md",
+                "tags": [],
+                "enabled": true,
+                "status": "READY",
+                "currentVersionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+                "version": 2
+              },
+              {
+                "id": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+                "title": "rules.pdf",
+                "filename": "rules.pdf",
+                "tags": [],
+                "enabled": true,
+                "status": "READY",
+                "currentVersionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72",
+                "version": 2
+              }
+            ]
+          }
+        },
+        {
+          "tool": "library.search",
+          "arguments": {
+            "query": "daily limit",
+            "limit": 5
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "status": "AVAILABLE",
+            "query": "daily limit",
+            "hits": [
+              {
+                "chunk": {
+                  "id": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72-0",
+                  "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+                  "documentId": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+                  "versionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72",
+                  "title": "rules.pdf",
+                  "section": "PDF 第 1 页",
+                  "startLine": 1,
+                  "endLine": 3,
+                  "text": "# PDF 第 1 页\nDaily limit: 100000 CNY\n",
+                  "sha256": "48c72f4da2dd519d7366e5bc9b256eeaed5adf05bb3833c522418e101a1e1275",
+                  "ordinal": 0
+                },
+                "originalSha256": "8caeb8350df23e170b3505fd7d3f17b7d2c79f7984fd0c36935251c3af37df56",
+                "textSha256": "1437b8fccf2b47910341d420bb14eec1e67a780fbe36c0c9fe0c58a808989532",
+                "parserVersion": "pdfbox-3.0.8-pages-v1",
+                "warnings": [
+                  "PDF 按页抽取并标注真实页号；双栏、表格的阅读顺序可能变化，请对照原件核对关键字段。",
+                  "未执行 OCR、脚本或附件。含少量文字的扫描页仍可能缺少图像内容；可抽取文字不代表页面完整。"
+                ],
+                "sectionTruncated": false
+              },
+              {
+                "chunk": {
+                  "id": "lv-da969146-4885-47b1-8f66-96b919541e5b-0",
+                  "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+                  "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+                  "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+                  "title": "policy.md",
+                  "section": "转账规范",
+                  "startLine": 1,
+                  "endLine": 3,
+                  "text": "# 转账规范\n个人 daily limit 为 100000 元。\n",
+                  "sha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                  "ordinal": 0
+                },
+                "originalSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "textSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "parserVersion": "utf8-structure-v1",
+                "warnings": [],
+                "sectionTruncated": false
+              }
+            ],
+            "truncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+            "title": "policy.md",
+            "filename": "policy.md",
+            "originalSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "textSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "snippetSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "parserVersion": "utf8-structure-v1",
+            "warnings": [],
+            "totalLines": 3,
+            "startLine": 1,
+            "endLine": 3,
+            "text": "# 转账规范\n个人 daily limit 为 100000 元。\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-da969146-4885-47b1-8f66-96b919541e5b-0",
+                "section": "转账规范",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-044f309a-7bec-4da1-b2ab-e3865c10349a",
+            "versionId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-044f309a-7bec-4da1-b2ab-e3865c10349a",
+            "versionId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e",
+            "title": "rules.docx",
+            "filename": "rules.docx",
+            "originalSha256": "dc1f2ed13ac05c0bfd2e1fbcefa00e290805e4c491fb983ea9307712a4fa57ba",
+            "textSha256": "b55851efa16010d3da709a2575809ad036a63f3fe57ed765ff15c5651bc9b6a7",
+            "snippetSha256": "b55851efa16010d3da709a2575809ad036a63f3fe57ed765ff15c5651bc9b6a7",
+            "parserVersion": "poi-5.5.1-structure-v1",
+            "warnings": [
+              "Word 按正文段落及表格顺序抽取，表格首行一并保留；不生成 Word 页码。",
+              "页眉页脚、批注、图片和嵌入对象未纳入正文，请核对原件；未执行宏或外部链接。"
+            ],
+            "totalLines": 11,
+            "startLine": 1,
+            "endLine": 11,
+            "text": "# Word 段落 1\n转账需求：每日限额十万元。\n\n# Word 表格 1\n表格 1 行 1 | 字段 | 类型\n表格 1 行 2 | amount_cents | BIGINT 整数分\n\n# Word 段落 2\n表格后的接口 POST /api/transfers\n\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e-0",
+                "section": "Word 段落 1",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "a9d06233d57bea3d66332a1ddf5eb2fbfc7ea1938d90b659e985bd042272d969",
+                "sectionTruncated": false
+              },
+              {
+                "chunkId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e-1",
+                "section": "Word 表格 1",
+                "startLine": 4,
+                "endLine": 7,
+                "sha256": "6d063f1134377a2c1046c4cf7ac680647ba7bd8b13572cd06e5c6ac05a844250",
+                "sectionTruncated": false
+              },
+              {
+                "chunkId": "lv-0e82e523-f940-41dd-8f9e-8e37bca3ee2e-2",
+                "section": "Word 段落 2",
+                "startLine": 8,
+                "endLine": 11,
+                "sha256": "84281e5ca0bfe43bc2f305c404dbd2a2e13c30b63c09631d7f2aaf1921ae2031",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+            "versionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-c7a8d0c1-011f-48df-b5f4-624b85caed15",
+            "versionId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72",
+            "title": "rules.pdf",
+            "filename": "rules.pdf",
+            "originalSha256": "8caeb8350df23e170b3505fd7d3f17b7d2c79f7984fd0c36935251c3af37df56",
+            "textSha256": "1437b8fccf2b47910341d420bb14eec1e67a780fbe36c0c9fe0c58a808989532",
+            "snippetSha256": "1437b8fccf2b47910341d420bb14eec1e67a780fbe36c0c9fe0c58a808989532",
+            "parserVersion": "pdfbox-3.0.8-pages-v1",
+            "warnings": [
+              "PDF 按页抽取并标注真实页号；双栏、表格的阅读顺序可能变化，请对照原件核对关键字段。",
+              "未执行 OCR、脚本或附件。含少量文字的扫描页仍可能缺少图像内容；可抽取文字不代表页面完整。"
+            ],
+            "totalLines": 7,
+            "startLine": 1,
+            "endLine": 7,
+            "text": "# PDF 第 1 页\nDaily limit: 100000 CNY\n\n# PDF 第 2 页\nRefund window: 7 days\n\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72-0",
+                "section": "PDF 第 1 页",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "48c72f4da2dd519d7366e5bc9b256eeaed5adf05bb3833c522418e101a1e1275",
+                "sectionTruncated": false
+              },
+              {
+                "chunkId": "lv-3ff68044-334d-4e91-8e9b-b011d1152d72-1",
+                "section": "PDF 第 2 页",
+                "startLine": 4,
+                "endLine": 7,
+                "sha256": "aa1e7cc72091fb56623b7cf9b6c03f644291cd198c8e8272d7b6ba2d9e5b9d40",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "verification.get_report",
+          "arguments": {
+            "runId": "run-87b56f91-38ef-4697-846f-08ec7cffc6fc"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "runId": "run-87b56f91-38ef-4697-846f-08ec7cffc6fc",
+            "status": "CREATED",
+            "taskMode": "EXPLAIN",
+            "checks": [
+              {
+                "name": "maven-fixture",
+                "status": "NOT_RUN"
+              }
+            ]
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-10dacde7-1d90-4019-ab40-f101986bd68e",
+            "versionId": "lv-f7a4464d-52bb-499f-bf8c-0b60afe05055"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "NOT_FOUND",
+            "message": "Project tool request failed: NOT_FOUND"
+          }
+        },
+        {
+          "tool": "project.info",
+          "arguments": {
+            "projectId": "project-2915d4ea-c865-49a2-a7b0-3c0739936838"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "INVALID_ARGUMENT",
+            "message": "Project tool request failed: INVALID_ARGUMENT"
+          }
+        },
+        {
+          "tool": "project.read_source",
+          "arguments": {
+            "revision": "0000000000000000000000000000000000000000",
+            "path": "Policy.java"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "CONFLICT",
+            "message": "Project tool request failed: CONFLICT"
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b",
+            "title": "policy.md",
+            "filename": "policy.md",
+            "originalSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "textSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "snippetSha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+            "parserVersion": "utf8-structure-v1",
+            "warnings": [],
+            "totalLines": 3,
+            "startLine": 1,
+            "endLine": 3,
+            "text": "# 转账规范\n个人 daily limit 为 100000 元。\n",
+            "truncated": false,
+            "positions": [
+              {
+                "chunkId": "lv-da969146-4885-47b1-8f66-96b919541e5b-0",
+                "section": "转账规范",
+                "startLine": 1,
+                "endLine": 3,
+                "sha256": "70d842d058e8b0c47b4f67c16222055c2dfc8dc47ec64f87a8f811920a83734b",
+                "sectionTruncated": false
+              }
+            ],
+            "positionsTruncated": false
+          }
+        },
+        {
+          "tool": "library.read_version",
+          "arguments": {
+            "documentId": "doc-76b75e89-e49b-43cf-b230-62bc70f1ab89",
+            "versionId": "lv-da969146-4885-47b1-8f66-96b919541e5b"
+          },
+          "isError": true,
+          "value": {
+            "errorCode": "CONFLICT",
+            "message": "Project tool request failed: CONFLICT"
+          }
+        },
+        {
+          "tool": "library.list_documents",
+          "arguments": {},
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "status": "DISABLED",
+            "documents": []
+          }
+        },
+        {
+          "tool": "library.search",
+          "arguments": {
+            "query": "daily limit"
+          },
+          "isError": false,
+          "value": {
+            "projectId": "project-6a71d7fe-d3b7-4eb3-a600-80164d426089",
+            "status": "DISABLED",
+            "query": "daily limit",
+            "hits": [],
+            "truncated": false
+          }
+        }
+      ]
+    },
+    {
+      "mode": "local-workspace-auto",
+      "protocolVersion": "2025-06-18",
+      "tools": [
+        "git.diff",
+        "maven.compile_project",
+        "maven.run_tests",
+        "project.apply_patch",
+        "project.find_references",
+        "project.read_file",
+        "project.search_code"
+      ],
+      "calls": [
+        {
+          "tool": "project.read_file",
+          "isError": false,
+          "value": {
+            "path": "README.md",
+            "startLine": 1,
+            "endLine": 1,
+            "content": "Legacy MCP compatibility fixture",
+            "truncated": false
+          }
+        }
+      ]
+    }
+  ]
+}

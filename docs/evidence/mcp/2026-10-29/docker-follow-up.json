@@ -1,0 +1,143 @@
+{
+  "date": "2026-10-29",
+  "timezone": "Asia/Shanghai",
+  "scope": "Previously skipped Docker and PostgreSQL integration tests only",
+  "startedAt": "2026-10-29T23:18:37.570797+08:00",
+  "finishedAt": "2026-10-29T23:20:02.634226+08:00",
+  "baseline": {
+    "path": "../2026-10-28/summary.json",
+    "sha256": "9237ff5057d57b8cecf3f5cdb090a3da6f48366e699ea4617168c8ed1538c6da",
+    "tests": {
+      "tests": 396,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "passed": 393
+    }
+  },
+  "runs": [
+    {
+      "name": "maven-sandbox",
+      "command": [
+        "./mvnw",
+        "-q",
+        "-pl",
+        "modules/sandbox-docker",
+        "-am",
+        "test",
+        "-Dtest=DockerSandboxIntegrationTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false"
+      ],
+      "startedAt": "2026-10-29T23:18:37.571216+08:00",
+      "testFilter": "DockerSandboxIntegrationTest",
+      "exitCode": 0,
+      "finishedAt": "2026-10-29T23:19:52.240014+08:00",
+      "reports": [
+        {
+          "originalReport": "modules/sandbox-docker/target/surefire-reports/TEST-io.legacypilot.sandbox.DockerSandboxIntegrationTest.xml",
+          "sha256": "1772d98de043dfd7a5c289b2398b9cbd5f331ebd6d55777b533dcc10a576255a",
+          "tests": [
+            {
+              "className": "io.legacypilot.sandbox.DockerSandboxIntegrationTest",
+              "testName": "runsMavenInARealDockerContainerWhenDaemonAndImageAreAvailable",
+              "status": "PASSED",
+              "timeSeconds": 1.029
+            },
+            {
+              "className": "io.legacypilot.sandbox.DockerSandboxIntegrationTest",
+              "testName": "prewarmsDependenciesThenRunsBankingTestsOfflineWhenDockerIsAvailable",
+              "status": "PASSED",
+              "timeSeconds": 69.572
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "postgres-lifecycle",
+      "command": [
+        "./mvnw",
+        "-q",
+        "-pl",
+        "apps/server",
+        "-am",
+        "test",
+        "-Dtest=PostgresLifecycleApiTest",
+        "-Dsurefire.failIfNoSpecifiedTests=false"
+      ],
+      "startedAt": "2026-10-29T23:19:52.242377+08:00",
+      "testFilter": "PostgresLifecycleApiTest",
+      "exitCode": 0,
+      "finishedAt": "2026-10-29T23:20:02.550660+08:00",
+      "reports": [
+        {
+          "originalReport": "apps/server/target/surefire-reports/TEST-io.legacypilot.server.PostgresLifecycleApiTest.xml",
+          "sha256": "82b674ba4d24d2f93c3b1b51c46a46506148a21a2961061bd4e824d6ad2b3d7c",
+          "tests": [
+            {
+              "className": "io.legacypilot.server.PostgresLifecycleApiTest",
+              "testName": "migratesAndPersistsLifecycleOnPostgres",
+              "status": "PASSED",
+              "timeSeconds": 0.809
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "targeted": 3,
+    "passed": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "combinedEvidence": {
+    "uniqueTests": 396,
+    "everPassed": 396,
+    "remainingUnverifiedFromBaseline": 0,
+    "fullVerifyRerun": false
+  },
+  "source": {
+    "changed": false,
+    "productionAndFixtureManifestBeforeSha256": "c898014486db7e814399ab69d48abe9d6333cd2e9b21f1d6ca52725530d1fc61",
+    "productionAndFixtureManifestAfterSha256": "c898014486db7e814399ab69d48abe9d6333cd2e9b21f1d6ca52725530d1fc61"
+  },
+  "binaries": {
+    "mcp": {
+      "sha256": "e8886c6ea16aa4d656ce708c43ccaca4f8901131960bdaf87b1cf58d4e44ccb6",
+      "unchangedFromBaseline": true
+    },
+    "server": {
+      "sha256": "65436accdeca4273274d78db6e25daeec117e4a189caf455c66063046f6b38ce",
+      "unchangedFromBaseline": true
+    }
+  },
+  "environment": {
+    "dockerVersion": "28.4.0",
+    "images": {
+      "maven": {
+        "tag": "maven:3.9.16-eclipse-temurin-21",
+        "imageId": "sha256:8f6ac126f7810bb5549c4cd122d2bf0e9cda5bdeb0838aa928f09e779fd8bef8",
+        "digest": "maven@sha256:8f6ac126f7810bb5549c4cd122d2bf0e9cda5bdeb0838aa928f09e779fd8bef8"
+      },
+      "postgres": {
+        "tag": "postgres:16-alpine",
+        "imageId": "sha256:20edbde7749f822887a1a022ad526fde0a47d6b2be9a8364433605cf65099416",
+        "digest": "postgres@sha256:20edbde7749f822887a1a022ad526fde0a47d6b2be9a8364433605cf65099416"
+      }
+    },
+    "jdk": "openjdk version \"21.0.12.1\" 2026-08-18\nOpenJDK Runtime Environment Homebrew (build 21.0.12.1)\nOpenJDK 64-Bit Server VM Homebrew (build 21.0.12.1, mixed mode, sharing)"
+  },
+  "cleanup": {
+    "testContainersRemoved": true,
+    "userDockerLeftRunning": true,
+    "previousUserContainersStillRunning": true
+  },
+  "scopeNotes": [
+    "Only the three previously skipped integration cases were rerun; historical full verify and coverage results are preserved.",
+    "SDK smoke and synthetic NOT_RUN report evidence are unchanged.",
+    "No production code, model quality evaluation, approvals or real-project edits were part of this follow-up.",
+    "Raw Surefire XML and logs are retained privately; exported results contain test metadata and report hashes only."
+  ]
+}

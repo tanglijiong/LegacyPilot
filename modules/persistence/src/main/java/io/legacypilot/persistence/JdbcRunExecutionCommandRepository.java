@@ -1,7 +1,9 @@
 package io.legacypilot.persistence;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.legacypilot.application.execution.RunExecutionCommand;
 import io.legacypilot.application.port.RunExecutionCommandRepository;
+import io.legacypilot.domain.library.ProjectLibrary.Selection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -13,7 +15,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class JdbcRunExecutionCommandRepository implements RunExecutionCommandRepository {
   private static final String COLUMNS =
       "id, run_id, operation, accepted_run_version, idempotency_key, actor, correlation_id, "
-          + "status, attempts, owner, lease_expires_at, error_text, requested_at, updated_at";
+          + "status, attempts, owner, lease_expires_at, error_text, requested_at, updated_at, library_selection";
+  private static final ObjectMapper MAPPER = new ObjectMapper();
   private final JdbcClient jdbc;
 
   public JdbcRunExecutionCommandRepository(JdbcClient jdbc) {
@@ -27,11 +30,11 @@ public final class JdbcRunExecutionCommandRepository implements RunExecutionComm
             INSERT INTO run_execution_commands
               (id, run_id, operation, accepted_run_version, idempotency_key, actor,
                correlation_id, status, attempts, owner, lease_expires_at, error_text,
-               requested_at, updated_at)
+               requested_at, updated_at, library_selection)
             VALUES
               (:id, :runId, :operation, :runVersion, :idempotencyKey, :actor,
                :correlationId, :status, :attempts, :owner, :leaseExpiresAt, :error,
-               :requestedAt, :updatedAt)
+               :requestedAt, :updatedAt, :library)
             """)
         .param("id", command.id())
         .param("runId", command.runId())
@@ -47,6 +50,7 @@ public final class JdbcRunExecutionCommandRepository implements RunExecutionComm
         .param("error", command.error())
         .param("requestedAt", Timestamp.from(command.requestedAt()))
         .param("updatedAt", Timestamp.from(command.updatedAt()))
+        .param("library", encode(command.library()))
         .update();
     return command;
   }
@@ -208,7 +212,27 @@ public final class JdbcRunExecutionCommandRepository implements RunExecutionComm
         instant(resultSet.getTimestamp("lease_expires_at")),
         resultSet.getString("error_text"),
         resultSet.getTimestamp("requested_at").toInstant(),
-        resultSet.getTimestamp("updated_at").toInstant());
+        resultSet.getTimestamp("updated_at").toInstant(),
+        decode(resultSet.getString("library_selection")));
+  }
+
+  private static String encode(Selection value) {
+    try {
+      return MAPPER.writeValueAsString(value);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      throw new IllegalArgumentException("资料选择无法保存", e);
+    }
+  }
+
+  private static Selection decode(String value) {
+    if (value == null || value.isBlank()) {
+      return Selection.auto();
+    }
+    try {
+      return MAPPER.readValue(value, Selection.class);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      throw new IllegalStateException("执行命令的资料选择损坏", e);
+    }
   }
 
   private static Timestamp timestamp(Instant value) {

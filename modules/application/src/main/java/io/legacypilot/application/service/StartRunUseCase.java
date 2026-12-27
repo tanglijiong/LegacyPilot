@@ -16,11 +16,24 @@ import java.util.Objects;
 public final class StartRunUseCase {
 
   private final ProjectRepository projects;
+
   private final TaskRepository tasks;
+
   private final TaskRunRepository runs;
+
   private final WorkspaceService workspaces;
+
   private final IdGenerator ids;
+
   private final Clock clock;
+
+  private io.legacypilot.application.port.ConversationRegistry conversations;
+
+  public StartRunUseCase withConversations(
+      io.legacypilot.application.port.ConversationRegistry registry) {
+    this.conversations = registry;
+    return this;
+  }
 
   public StartRunUseCase(
       ProjectRepository projects,
@@ -47,11 +60,42 @@ public final class StartRunUseCase {
         projects
             .findById(task.projectId())
             .orElseThrow(() -> new ResourceNotFoundException("Project", task.projectId().value()));
+    io.legacypilot.domain.run.TaskRun run;
+    if (conversations != null) {
+      conversations.ensure(
+          task.conversationId(), task.projectId().value(), task.requirement().text());
+      run =
+          projects.withWorkspaceSlot(
+              project,
+              () ->
+                  conversations.withExecutionSlot(
+                      task.conversationId(), null, () -> prepareRecord(taskId)));
+    } else {
+      run = projects.withWorkspaceSlot(project, () -> prepareRecord(taskId));
+    }
+    return prepareWorkspace(project, run);
+  }
 
+  private TaskRun prepareRecord(TaskId taskId) {
     var run = runs.add(TaskRun.create(new RunId(ids.next("run")), taskId, clock.instant()));
-    run =
-        runs.update(
-            run.transitionTo(RunStatus.PREPARING_WORKSPACE, clock.instant(), "run started"));
+    return runs.update(
+        run.transitionTo(RunStatus.PREPARING_WORKSPACE, clock.instant(), "run started"));
+  }
+
+  /** Reuses a durable run id when a process died while preparing its workspace. */
+  public TaskRun resumePreparation(String runId) {
+    var run =
+        runs.findById(new RunId(runId))
+            .orElseThrow(() -> new ResourceNotFoundException("Run", runId));
+    if (run.status() != RunStatus.PREPARING_WORKSPACE) {
+      return run;
+    }
+    var task = tasks.findById(run.taskId()).orElseThrow();
+    var project = projects.findById(task.projectId()).orElseThrow();
+    return prepareWorkspace(project, run);
+  }
+
+  private TaskRun prepareWorkspace(io.legacypilot.domain.project.Project project, TaskRun run) {
     try {
       var workspace = workspaces.create(project, run.id());
       return runs.update(run.workspaceReady(workspace.id(), clock.instant()));

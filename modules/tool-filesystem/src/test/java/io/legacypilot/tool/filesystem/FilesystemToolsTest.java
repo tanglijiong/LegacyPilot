@@ -37,6 +37,38 @@ class FilesystemToolsTest {
   }
 
   @Test
+  void directPatchBacksUpCurrentContentAndRejectsConcurrentEditsAndMetadata() throws Exception {
+    var baseline = Files.createDirectories(workspace.resolve("baseline"));
+    var direct = new ToolContext("direct-run", workspace, Set.of(), false, baseline);
+    var input =
+        new CreatePatchTool()
+            .execute(
+                direct, MAPPER.readTree("{\"path\":\"ignored.bin\",\"replacement\":\"new text\"}"));
+    var applyInput =
+        MAPPER
+            .createObjectNode()
+            .put("path", "ignored.bin")
+            .put("expectedSha256", input.path("expectedSha256").asText())
+            .put("replacement", "new text");
+    var tool = new ApplyPatchTool(List.of("src/**"));
+    Files.writeString(workspace.resolve("ignored.bin"), "IDE edit");
+    assertThrows(ToolFailureException.class, () -> tool.execute(direct, applyInput));
+    assertEquals("IDE edit", Files.readString(workspace.resolve("ignored.bin")));
+    Files.writeString(workspace.resolve("ignored.bin"), "Example");
+    tool.execute(direct, applyInput);
+    assertEquals("new text", Files.readString(workspace.resolve("ignored.bin")));
+    try (var backups = Files.list(baseline.resolve(".git/legacypilot-backups/direct-run"))) {
+      var record = MAPPER.readTree(Files.readString(backups.findFirst().orElseThrow()));
+      assertEquals("Example", record.path("content").asText());
+      assertEquals("ignored.bin", record.path("path").asText());
+    }
+    applyInput.put("path", ".git/config");
+    assertThrows(ToolFailureException.class, () -> tool.execute(direct, applyInput));
+    applyInput.put("path", ".env");
+    assertThrows(ToolFailureException.class, () -> tool.execute(direct, applyInput));
+  }
+
+  @Test
   void readsBoundedRangesAndRejectsInvalidPaths() throws Exception {
     var tool = new ReadFileTool();
     var output =

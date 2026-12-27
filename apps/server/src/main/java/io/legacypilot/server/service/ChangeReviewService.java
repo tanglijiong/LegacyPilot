@@ -11,6 +11,8 @@ import io.legacypilot.observability.TraceEvent;
 import io.legacypilot.observability.TraceSink;
 import io.legacypilot.runtime.AgentAction;
 import io.legacypilot.runtime.AgentCheckpoint;
+import io.legacypilot.runtime.AgentRunRequestStore;
+import io.legacypilot.runtime.ApprovalDigests;
 import io.legacypilot.runtime.CheckpointStore;
 import io.legacypilot.runtime.RuntimeStatus;
 import io.legacypilot.tool.spi.ActionDigests;
@@ -43,6 +45,8 @@ public final class ChangeReviewService {
   private final ReportStore reports;
   private final TraceSink trace;
   private final ObjectMapper mapper;
+
+  @org.springframework.beans.factory.annotation.Autowired private AgentRunRequestStore requests;
 
   public ChangeReviewService(
       GetRunStatusUseCase getRun,
@@ -83,10 +87,30 @@ public final class ChangeReviewService {
         && checkpoint.pendingAction().input().path("path").isTextual()) {
       paths.add(checkpoint.pendingAction().input().path("path").asText());
     }
-    var project = getProject.get(task.projectId().value());
+    var registeredProject = getProject.get(task.projectId().value());
+    var project =
+        registeredProject.direct()
+            ? workspaces.baseline(registeredProject, run.id())
+            : registeredProject;
     var descriptor = workspaces.open(project, run.id(), run.workspaceId());
-    var root = Path.of(descriptor.path()).toAbsolutePath().normalize();
-    var diffs = paths.stream().map(path -> diff(root, path, checkpoint.pendingAction())).toList();
+    var root =
+        Path.of(
+                project.direct()
+                    ? workspaces.reviewPath(project, run.id(), descriptor)
+                    : descriptor.path())
+            .toAbsolutePath()
+            .normalize();
+    var diffs =
+        paths.stream()
+            .map(
+                path ->
+                    diff(
+                        root,
+                        project.direct() ? Path.of(project.repositoryPath()) : root,
+                        project.direct() ? project.baseRevision().value() : "HEAD",
+                        path,
+                        run.status().isTerminal() ? null : checkpoint.pendingAction()))
+            .toList();
     var report = reports.load(runId).orElse(null);
     var verification =
         report == null
@@ -105,7 +129,9 @@ public final class ChangeReviewService {
         diffs,
         verification,
         decision(runId),
-        run.status().isTerminal());
+        run.status().isTerminal(),
+        project.workspaceMode().name(),
+        descriptor.path());
   }
 
   public ActionView requireCurrentApproval(String runId, String actionDigest, String planDigest) {
@@ -127,7 +153,8 @@ public final class ChangeReviewService {
       return null;
     }
     var actionDigest = ActionDigests.create(pending.tool(), pending.input());
-    var planDigest = ActionDigests.create("change_plan", mapper.valueToTree(checkpoint.plan()));
+    var request = requests == null ? null : requests.load(checkpoint.runId()).orElse(null);
+    var planDigest = ApprovalDigests.plan(mapper, request, checkpoint.plan());
     var path = pending.input().path("path").asText("");
     var summary =
         path.isBlank()
@@ -140,7 +167,7 @@ public final class ChangeReviewService {
     var waiting = checkpoint.status() == RuntimeStatus.WAITING_FOR_APPROVAL;
     return List.of(
         new PolicyCheck(
-            "workspace-boundary", "PASSED", "Only the managed run workspace can be modified"),
+            "workspace-boundary", "PASSED", "Only the selected run workspace can be modified"),
         new PolicyCheck(
             "separation-of-duties",
             waiting ? "REQUIRED" : "PASSED",
@@ -151,10 +178,11 @@ public final class ChangeReviewService {
             "Approval is bound to the exact action and plan digests"));
   }
 
-  private FileDiff diff(Path root, String relative, AgentAction pending) {
+  private FileDiff diff(
+      Path root, Path repository, String revision, String relative, AgentAction pending) {
     try {
       var path = safePath(root, relative);
-      var before = gitHead(root, relative);
+      var before = gitHead(repository, revision, relative);
       var after = Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) ? readBounded(path) : "";
       var preview =
           pending != null && relative.equals(pending.input().path("path").asText())
@@ -229,10 +257,10 @@ public final class ChangeReviewService {
     }
   }
 
-  private static String gitHead(Path root, String relative) {
+  private static String gitHead(Path root, String revision, String relative) {
     try {
       var process =
-          new ProcessBuilder("git", "show", "HEAD:" + relative)
+          new ProcessBuilder("git", "show", revision + ":" + relative)
               .directory(root.toFile())
               .redirectErrorStream(true)
               .start();
@@ -360,7 +388,9 @@ public final class ChangeReviewService {
       List<FileDiff> diff,
       List<VerificationView> verification,
       DecisionView decision,
-      boolean replanAvailable) {
+      boolean replanAvailable,
+      String workspaceMode,
+      String workspacePath) {
     public ChangeReview {
       steps = List.copyOf(steps);
       affectedFiles = List.copyOf(affectedFiles);

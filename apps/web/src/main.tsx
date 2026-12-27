@@ -10,10 +10,12 @@ import {
 import { ApiError, LegacyPilotApi } from "./api";
 import { modeMeta } from "./demoData";
 import type {
-  ApiArtifact, ApiCheckpoint, ApiProject, ApiReport, ApiRun, ApiRunEvent, ApiTaskSummary,
-  ApiSourceSnippet, ChangeReview, ConnectionSettings, DemoTask, Evidence, ProjectPreflight, TaskMode,
+  ApiConversation, ApiConversationTurn, ApiArtifact, ApiCheckpoint, ApiProject, ApiReport, ApiRun, ApiRunEvent, ApiTaskSummary,
+  ApiSourceSnippet, ChangeReview, ConnectionSettings, DemoTask, Evidence, ProjectPreflight, TaskMode, LibrarySelection, LibraryDocument, LibraryChunk,
 } from "./types";
 import "./styles.css";
+import { ProjectMemoryPanel, MemoryUsage } from "./ProjectMemoryPanel";
+import { ProjectLibraryPanel, LibrarySelectionControl, LibraryUsage, LibraryEvidenceDialog } from "./ProjectLibraryPanel";
 
 const SETTINGS_KEY = "legacypilot.web.connection.v1";
 const ACTIVE_PROJECT_KEY = "legacypilot.web.active-project.v1";
@@ -52,6 +54,7 @@ function durationLabel(value?: string | number) {
 
 function runtimeMessage(value?: string) {
   if (!value) return "运行失败，尚未返回具体原因";
+  if (value.startsWith("NO_PROGRESS")) return "没有获得新的信息，已停止重复执行。请补充目标或调整请求。";
   if (value.startsWith("model failure: INVALID_RESPONSE")) {
     return "模型未能生成有效的结构化响应；系统已停止当前操作，请重新尝试。";
   }
@@ -62,6 +65,7 @@ function runtimeMessage(value?: string) {
     "token budget exhausted": "模型上下文用量已达到安全上限",
     "cost budget exhausted": "模型调用费用已达到安全上限",
     "duration budget exhausted": "运行时间已达到安全上限",
+    "NO_PROGRESS": "没有获得新的信息，已停止重复执行。请补充目标或调整请求。",
     "repeated failed action detected": "同一操作连续失败，系统已停止自动重试",
     "required verification failed": "代码变更未通过必要验证",
   };
@@ -101,7 +105,7 @@ function asSections(artifact: ApiArtifact | undefined, report: ApiReport | undef
       title: report.verification.every((item) => item.required !== "true" || item.status === "PASSED") ? "验证通过" : "验证未通过",
       items: report.verification.map((item) => {
         const required = item.required === "true";
-        const status = item.status === "PASSED" ? "通过" : required ? "失败" : "非阻断告警";
+        const status = item.status === "SKIPPED" ? "未执行" : item.status === "PASSED" ? "通过" : required ? "失败" : "非阻断告警";
         const names: Record<string, string> = {
           workspace_integrity: "工作区安全",
           "diff-policy": "变更范围",
@@ -175,6 +179,7 @@ async function hydrateTask(api: LegacyPilotApi, task: ApiTaskSummary): Promise<D
     summary: runtimeMessage(artifact?.summary ?? report?.summary ?? run?.terminalReason ?? (run ? `运行状态：${run.status}` : "任务尚未创建运行")),
     sections: asSections(artifact, report, evidence),
     evidence,
+    documentEvidence: artifact?.libraryEvidence?.map((item) => ({ id: item.citationId, projectId: item.projectId, documentId: item.documentId, versionId: item.versionId, title: item.title, section: item.section, startLine: item.startLine, endLine: item.endLine, text: item.excerpt, sha256: item.excerptSha256, ordinal: 0 })),
     unknowns: artifact?.unknowns ?? [],
     approval,
     changeReview,
@@ -202,36 +207,33 @@ function StatusDot({ task }: { task: DemoTask }) {
 }
 
 function projectName(project?: ApiProject) {
-  if (!project) return "尚未选择项目";
+  if (!project) return "普通聊天";
   if (project.source.startsWith("directory://")) {
     return project.source.split("/").at(-1) || "本地目录";
   }
-  const segments = project.repositoryPath.replace(/\/$/, "").split("/");
+  const segments = (project.workspaceMode === "DIRECT" ? project.source : project.repositoryPath).replace(/\/$/, "").split("/");
   return segments.at(-1) || project.source;
 }
 
-function Sidebar({ projects, project, tasks, selectedId, onProject, onSelect, onNew, onOnboard, onSettings, open, onClose }: {
-  projects: ApiProject[]; project?: ApiProject; tasks: DemoTask[]; selectedId?: string;
-  onProject: (id: string) => void; onSelect: (id: string) => void; onNew: () => void; onOnboard: () => void; onSettings: () => void; open: boolean; onClose: () => void;
+function Sidebar({ projects, project, conversations, selectedId, onProject, onSelect, onNew, onAdvanced, onOnboard, onSettings, open, onClose }: {
+  projects: ApiProject[]; project?: ApiProject; conversations: ApiConversation[]; selectedId?: string;
+  onProject: (id: string) => void; onSelect: (id: string) => void; onNew: () => void; onAdvanced: () => void; onOnboard: () => void; onSettings: () => void; open: boolean; onClose: () => void;
 }) {
   return <aside className={`sidebar ${open ? "mobile-open" : ""}`}>
     <div className="brand-row"><div className="brand-mark"><GitBranch size={18} /></div><div><strong>LegacyPilot</strong><span>Agent Workspace</span></div><button className="icon-button mobile-only" onClick={onClose} aria-label="关闭任务列表"><X size={18} /></button></div>
-    <button className="new-task-button" onClick={onNew} disabled={!project}><Plus size={17} />新建任务</button>
-    <div className="project-label"><span>项目</span><button className="project-add" onClick={onOnboard} aria-label="接入项目" title="打开本地目录或接入 Git 仓库"><FolderPlus size={15} /></button></div>
-    <div className="project-switcher"><label className="project-card active-project"><span className="repo-icon"><Braces size={17} /></span><span><strong>{projectName(project)}</strong><small>{project ? `${project.baseRevision.slice(0, 7)} · 真实 API` : "请连接后端"}</small></span><ChevronDown size={15} /><select aria-label="选择项目" value={project?.id ?? ""} onChange={(event) => onProject(event.target.value)}><option value="" disabled>选择项目</option>{projects.map((item) => <option key={item.id} value={item.id}>{projectName(item)}</option>)}</select></label><button className="project-remove" onClick={() => onProject("__remove_current_project__")} disabled={!project} aria-label="移除当前项目" title="从工作台移除当前项目"><Trash2 size={15} /></button></div>
-    <div className="task-heading"><span>最近任务</span><Search size={15} /></div>
-    <nav className="task-list" aria-label="对话列表">{tasks.map((task) => <button key={task.conversationId} className={`task-item ${task.conversationId === selectedId ? "selected" : ""}`} onClick={() => { onSelect(task.id); onClose(); }}><StatusDot task={task} /><span className="task-copy"><strong>{task.title}</strong><span><ModeBadge mode={task.mode} /><small>{task.time}</small></span></span></button>)}</nav>
+    <button className="new-task-button" onClick={onNew}><Plus size={17} />新建对话</button><button className="advanced-task-button" onClick={onAdvanced} disabled={!project}>高级任务 · 新建任务</button>
+    <div className="project-label"><span>工作目录</span><button className="project-add" onClick={onOnboard} aria-label="打开工作目录" title="打开工作目录"><FolderPlus size={15} />打开目录</button></div>
+    <div className="project-switcher"><label className="project-card active-project"><span className="repo-icon"><Braces size={17} /></span><span><strong>{projectName(project)}</strong><small>{project ? project.workspaceMode === "DIRECT" ? "当前目录 · 直接修改" : `${project.baseRevision.slice(0, 7)} · 隔离工作区` : "可随时关联项目"}</small></span><ChevronDown size={15} /><select aria-label="选择项目" value={project?.id ?? ""} onChange={(event) => onProject(event.target.value)}><option value="">不关联项目 · 普通聊天</option>{projects.map((item) => <option key={item.id} value={item.id}>{projectName(item)}</option>)}</select></label><button className="project-remove" onClick={() => onProject("__remove_current_project__")} disabled={!project} aria-label="移除当前项目" title="从工作台移除当前项目"><Trash2 size={15} /></button></div>
+    <div className="task-heading"><span>最近对话</span><Search size={15} /></div>
+    <nav className="task-list" aria-label="对话列表">{conversations.map((conversation) => <button key={conversation.id} className={`task-item ${conversation.id === selectedId ? "selected" : ""}`} onClick={() => { onSelect(conversation.id); onClose(); }}><MessageSquareText className="status-icon" /><span className="task-copy"><strong>{conversation.title}</strong><span><small>{conversation.projectId ? "项目对话" : "普通聊天"} · {displayTime(conversation.updatedAt)}</small></span></span></button>)}</nav>
     <div className="sidebar-footer"><div className="avatar">API</div><span><strong>真实后端</strong><small>凭据仅保存在当前标签页</small></span><button className="icon-button" onClick={onSettings} aria-label="连接设置"><Settings size={16} /></button></div>
   </aside>;
 }
 
 function Topbar({ task, project, connected, onMenu, onRefresh, onSettings }: { task?: DemoTask; project?: ApiProject; connected: boolean; onMenu: () => void; onRefresh: () => void; onSettings: () => void }) {
-  return <header className="topbar"><button className="icon-button mobile-only" onClick={onMenu} aria-label="打开任务列表"><Menu size={19} /></button><div className="breadcrumb"><span>{projectName(project)}</span><span>/</span><strong>{task?.title ?? "工作台"}</strong></div><div className="topbar-meta"><span className="runtime-chip"><span className={`online-dot ${connected ? "" : "offline"}`} />{connected ? "API 已连接" : "API 未连接"}</span><span className="revision"><GitBranch size={14} />{project?.baseRevision.slice(0, 7) ?? "—"}</span><button className="icon-button" onClick={onRefresh} aria-label="刷新任务"><RefreshCw size={17} /></button><button className="icon-button" onClick={onSettings} aria-label="连接设置"><Settings size={17} /></button></div></header>;
+  return <header className="topbar"><button className="icon-button mobile-only" onClick={onMenu} aria-label="打开任务列表"><Menu size={19} /></button><div className="breadcrumb"><span>{projectName(project)}</span><span>/</span><strong>{task?.title ?? "工作台"}</strong></div><div className="topbar-meta"><span className="runtime-chip"><span className={`online-dot ${connected ? "" : "offline"}`} />{connected ? "API 已连接" : "API 未连接"}</span><span className="revision"><GitBranch size={14} />{project?.workspaceMode === "DIRECT" ? "当前文件" : project?.baseRevision.slice(0, 7) ?? "—"}</span><button className="icon-button" onClick={onRefresh} aria-label="刷新任务"><RefreshCw size={17} /></button><button className="icon-button" onClick={onSettings} aria-label="连接设置"><Settings size={17} /></button></div></header>;
 }
 
-function TaskHeader({ task, title, turns }: { task: DemoTask; title: string; turns: number }) {
-  return <section className="task-header"><div className="eyebrow-row"><ModeBadge mode={task.mode} /><span>RUN {runCode(task.runId)}</span><span>{task.rawStatus}</span></div><div className="conversation-title"><div><span>项目对话 · {turns} 轮</span><h1>{title}</h1></div><MessageSquareText size={22} /></div>{task.mode !== "CHANGE" && <div className="read-only-banner"><ShieldCheck size={17} /><strong>只读保护已开启</strong><span>追问会保留在同一对话中，并继续基于当前项目的固定快照分析</span></div>}</section>;
-}
 
 function Timeline({ task }: { task: DemoTask }) {
   const progress = task.status === "SUCCEEDED" ? `${task.steps.length}/${task.steps.length} 步` : `计划 ${task.steps.length} 项`;
@@ -249,9 +251,9 @@ function Metrics({ task }: { task: DemoTask }) {
   return <div className="metric-grid">{items.map(([label, value, tone]) => <div className="metric" key={label}><span>{label}</span><strong className={tone}>{value}</strong></div>)}</div>;
 }
 
-function ResultView({ task, onEvidence, onFollowUp }: { task: DemoTask; onEvidence: (id: string) => void; onFollowUp: () => void }) {
+function ResultView({ task, onEvidence, onFollowUp, onDocumentEvidence }: { task: DemoTask; onEvidence: (id: string) => void; onFollowUp: () => void; onDocumentEvidence: (chunk: LibraryChunk) => void }) {
   if (task.status === "RUNNING") return <section className="content-card result-loading"><div className="agent-orbit"><Bot size={22} /><span /></div><h2>Agent 正在运行</h2><p>实时事件流正在更新步骤；连接中断时自动切换为轮询。</p></section>;
-  return <section className="content-card result-card"><div className="result-heading"><div className="result-icon"><Sparkles size={19} /></div><div><span>LegacyPilot 结论</span><h2>{task.summary}</h2></div></div><Metrics task={task} />{task.sections.map((section) => <div className="result-section" key={section.title}><h3>{section.title}</h3><ul>{section.items.map((item, index) => <li key={`${section.title}-${index}`}><span>{item.text}</span>{item.evidenceId && <button onClick={() => onEvidence(item.evidenceId!)}>查看证据 <ArrowUpRight size={13} /></button>}</li>)}</ul></div>)}{task.unknowns.length > 0 && <div className="unknowns"><AlertTriangle size={17} /><div><strong>需要确认</strong>{task.unknowns.map((item) => <p key={item}>{item}</p>)}</div></div>}<div className="result-footer"><span><Clock3 size={14} />{task.metrics.duration}</span><span><Zap size={14} />{task.metrics.tokens.toLocaleString()} tokens</span><button onClick={onFollowUp}><MessageSquareText size={15} />基于结果继续提问</button></div></section>;
+  return <section className="content-card result-card"><div className="result-heading"><div className="result-icon"><Sparkles size={19} /></div><div><span>LegacyPilot 结论</span><h2>{task.summary}</h2></div></div><Metrics task={task} />{task.sections.map((section) => <div className="result-section" key={section.title}><h3>{section.title}</h3><ul>{section.items.map((item, index) => <li key={`${section.title}-${index}`}><span>{item.text}</span>{item.evidenceId && <button onClick={() => onEvidence(item.evidenceId!)}>查看证据 <ArrowUpRight size={13} /></button>}</li>)}</ul></div>)}{task.documentEvidence?.map((chunk) => <button className="source-citation document-citation secondary" key={chunk.id} onClick={() => onDocumentEvidence(chunk)}>查看报告资料 · {chunk.title}:{chunk.startLine}</button>)}{task.unknowns.length > 0 && <div className="unknowns"><AlertTriangle size={17} /><div><strong>需要确认</strong>{task.unknowns.map((item) => <p key={item}>{item}</p>)}</div></div>}<div className="result-footer"><span><Clock3 size={14} />{task.metrics.duration}</span><span><Zap size={14} />{task.metrics.tokens.toLocaleString()} tokens</span><button onClick={onFollowUp}><MessageSquareText size={15} />基于结果继续提问</button></div></section>;
 }
 
 function ExecutionDetails({ task, events, live, recoveryBusy, approvalBusy, onRecover, onDecision, onApply, defaultTarget }: {
@@ -266,10 +268,10 @@ function ExecutionDetails({ task, events, live, recoveryBusy, approvalBusy, onRe
   return <details className="content-card execution-details" open={active}><summary><div><ListTree size={17} /><span><strong>执行详情</strong><small>变更差异、验证、计划与运行记录</small></span></div><span>{progress} <ChevronDown size={15} /></span></summary><div className="execution-details-body">{task.mode === "CHANGE" && <ChangeWorkbench task={task} busy={approvalBusy} onDecision={onDecision} onApply={onApply} defaultTarget={defaultTarget} />}<Timeline task={task} />{task.runId && <RunLog events={events} live={live} />}<RecoveryPanel task={task} busy={recoveryBusy} onAction={onRecover} /></div></details>;
 }
 
-function ConversationComposer({ mode, onMode, onSubmit, busy, disabled }: { mode: TaskMode; onMode: (mode: TaskMode) => void; onSubmit: (prompt: string) => void; busy: boolean; disabled: boolean }) {
+function ConversationComposer({ onSubmit, busy, onAdvanced, children }: { onSubmit: (prompt: string) => Promise<void>; busy: boolean; onAdvanced: () => void; children?: React.ReactNode }) {
   const [prompt, setPrompt] = useState("");
-  const send = () => { const value = prompt.trim(); if (!value || busy || disabled) return; setPrompt(""); onSubmit(value); };
-  return <section className="conversation-composer" aria-label="继续对话"><div className="conversation-mode">{(Object.keys(modeMeta) as TaskMode[]).map((item) => <button key={item} className={mode === item ? "active" : ""} onClick={() => onMode(item)} aria-pressed={mode === item}>{modeMeta[item].label}</button>)}</div><div className="conversation-input"><textarea aria-label="继续对话" value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} placeholder="继续追问这个项目，Enter 发送，Shift + Enter 换行" rows={2} disabled={disabled} /><button onClick={send} disabled={busy || disabled || !prompt.trim()} aria-label="发送追问"><Send size={17} /></button></div><p>{mode === "CHANGE" ? "将创建受治理的变更轮次，高风险动作仍需独立审批。" : "追问会成为同一对话的新轮次，并保留可回链的运行与源码证据。"}</p></section>;
+  const send = async () => { const value = prompt.trim(); if (!value || busy) return; try { await onSubmit(value); setPrompt((current) => current.trim() === value ? "" : current); } catch { /* keep the input on failure */ } };
+  return <section className="conversation-composer" aria-label="继续对话"><div className="conversation-mode"><span>自动识别</span><button onClick={onAdvanced}>高级任务</button></div><div className="conversation-input"><textarea aria-label="继续对话" value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} placeholder="聊聊想法、询问代码，或直接描述要执行的修改…" rows={2} /><button onClick={() => void send()} disabled={busy || !prompt.trim()} aria-label="发送追问"><Send size={17} /></button></div><p>自动判断聊天、项目问答或任务。任务运行中也可以继续聊天。</p>{children}</section>;
 }
 
 function RunLog({ events, live }: { events: ApiRunEvent[]; live: boolean }) {
@@ -281,7 +283,7 @@ function RunLog({ events, live }: { events: ApiRunEvent[]; live: boolean }) {
 
 function RecoveryPanel({ task, busy, onAction }: { task: DemoTask; busy: boolean; onAction: (action: "CANCEL" | "RETRY_CURRENT_STEP" | "REPLAN") => void }) {
   const recovery = task.recovery;
-  if (!recovery || task.rawStatus === "SUCCEEDED") return null;
+  if (!recovery) return null;
   const labels: Record<string, string> = {
     NONE: "运行正常", USER_CANCELLED: "用户取消", MODEL_FAILURE: "模型失败",
     TOOL_FAILURE: "工具失败", POLICY_BLOCK: "策略阻断", VERIFICATION_FAILURE: "验证失败",
@@ -319,6 +321,7 @@ function ChangeWorkbench({ task, busy, onDecision, onApply, defaultTarget }: { t
   ] as const;
   return <section className="content-card change-workbench">
     <div className="review-heading"><div><ShieldAlert size={19} /><span>CHANGE 决策工作台</span></div><strong className={`risk risk-${review.risk.toLowerCase()}`}>风险 {review.risk}</strong></div>
+    {review.workspaceMode === "DIRECT" && <div className="direct-workspace-note"><FolderOpen size={16} /><div><strong>直接在工作目录执行</strong><p>{review.workspacePath}</p><small>{task.rawStatus === "SUCCEEDED" ? "修改已保存到目录，无需再次应用。实际验证范围见下方结果。" : "批准后直接写入目录。失败或取消可能保留已完成的修改；原始内容已留存。"}</small></div></div>}
     <div className="review-summary"><div><span>为什么改</span><p>{review.rationale}</p></div><div><span>服务端可信摘要</span><p>{review.action?.summary ?? (review.decision ? `操作已${review.decision.decision === "APPROVED" ? "批准" : "拒绝"}` : "执行已结束")}</p></div></div>
     <div className="review-grid"><div><h3>执行计划 · v{review.planVersion}</h3><ol>{review.steps.map((step) => <li key={step}>{step}</li>)}</ol></div><div><h3>预计影响文件</h3><ul>{review.affectedFiles.map((file) => <li key={file}><FileCode2 size={13} />{file}</li>)}</ul></div></div>
     <div className="policy-row">{review.policyChecks.map((check) => <div key={check.name}><ShieldCheck size={14} /><span>{check.name}</span><strong>{check.status}</strong><small>{check.detail}</small></div>)}</div>
@@ -327,9 +330,9 @@ function ChangeWorkbench({ task, busy, onDecision, onApply, defaultTarget }: { t
       const checks = review.verification.filter((item) => item.category === category);
       return <div key={category}><span>{label}</span>{checks.length ? checks.map((check) => {
         const optionalWarning = check.required !== "true" && check.status !== "PASSED";
-        const status = optionalWarning ? "非阻断告警" : check.status === "PASSED" ? "通过" : "失败";
+        const status = check.status === "SKIPPED" ? "未执行" : optionalWarning ? "非阻断告警" : check.status === "PASSED" ? "通过" : "失败";
         let summary = check.summary;
-        if (check.name === "static-analysis" && optionalWarning) {
+        if (check.name === "static-analysis" && optionalWarning && check.status !== "SKIPPED") {
           const bugs = /Total bugs:\s*(\d+)/.exec(summary)?.[1];
           summary = `Checkstyle 已通过；SpotBugs 发现${bugs ? ` ${bugs} 个` : ""}存量问题，不影响本次任务通过。`;
         }
@@ -337,7 +340,7 @@ function ChangeWorkbench({ task, busy, onDecision, onApply, defaultTarget }: { t
         return <p key={`${category}-${check.name}`}><strong className={optionalWarning ? "check-warning" : `check-${check.status.toLowerCase()}`}>{names[check.name] ?? check.name} · {status}</strong>{summary}</p>;
       }) : <p><strong className="check-pending">未配置</strong>{category === "COVERAGE" ? "项目未配置独立覆盖率门禁，不以普通测试结果冒充覆盖率。" : "批准写入后执行"}</p>}</div>;
     })}</div></div>
-    {task.rawStatus === "SUCCEEDED" && <div className="apply-source"><div><h3>应用到原项目</h3><p>将上方已审批并验证通过的 Git Diff 写回 IDEA 当前打开的项目。写入前会逐文件核对任务基线；检测到本地修改时会拒绝覆盖。</p></div><label><span>本地项目绝对路径</span><input value={targetPath} onChange={(event) => setTargetPath(event.target.value)} placeholder="/Users/name/workspace/project" /></label>{applicationError && <p className="apply-error">{applicationError}</p>}{applicationMessage && <p className="apply-success">{applicationMessage}</p>}<button className="primary" disabled={applying || !targetPath.trim()} onClick={() => { setApplying(true); setApplicationError(""); void onApply(targetPath).then(setApplicationMessage).catch((cause: Error) => setApplicationError(cause.message)).finally(() => setApplying(false)); }}>{applying ? "正在核对并应用…" : "应用到原项目"}</button></div>}
+    {task.rawStatus === "SUCCEEDED" && review.workspaceMode !== "DIRECT" && <div className="apply-source"><div><h3>应用到原项目</h3><p>将上方已审批并验证通过的 Git Diff 写回 IDEA 当前打开的项目。写入前会逐文件核对任务基线；检测到本地修改时会拒绝覆盖。</p></div><label><span>本地项目绝对路径</span><input value={targetPath} onChange={(event) => setTargetPath(event.target.value)} placeholder="/Users/name/workspace/project" /></label>{applicationError && <p className="apply-error">{applicationError}</p>}{applicationMessage && <p className="apply-success">{applicationMessage}</p>}<button className="primary" disabled={applying || !targetPath.trim()} onClick={() => { setApplying(true); setApplicationError(""); void onApply(targetPath).then(setApplicationMessage).catch((cause: Error) => setApplicationError(cause.message)).finally(() => setApplying(false)); }}>{applying ? "正在核对并应用…" : "应用到原项目"}</button></div>}
     {review.decision && <div className={`decision-banner decision-${review.decision.decision.toLowerCase()}`}><ShieldCheck size={17} /><div><strong>{review.decision.decision === "APPROVED" ? "已由独立审批人批准" : "已拒绝，受治理写操作已终止"}</strong><p>{review.decision.actor} · {review.decision.reason || "未填写说明"}</p><code>action {review.decision.actionDigest.slice(0, 12)}… · plan {review.decision.planDigest.slice(0, 12)}…</code>{review.decision.decision === "DENIED" && <small>如需继续，请创建后续 CHANGE 任务重新规划；旧审批不会复用。</small>}</div></div>}
     {pending && <div className="approval-decision"><label><span>审批说明 / 拒绝理由</span><textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="记录判断依据；拒绝时必填" maxLength={1000} /></label><div><code>action {context.actionDigest.slice(0, 12)}…<br />plan {context.planDigest.slice(0, 12)}…</code><button className="secondary" disabled={busy || !reason.trim()} onClick={() => onDecision(false, reason.trim())}>拒绝并终止</button><button className="primary" disabled={busy} onClick={() => onDecision(true, reason.trim() || "Web 工作台独立复核通过")}>{busy ? "提交中…" : "批准并继续"}</button></div></div>}
   </section>;
@@ -367,12 +370,12 @@ function EvidencePanel({ evidence, projectId, api, onClose }: { evidence?: Evide
   return <aside className={`evidence-panel ${evidence ? "visible" : ""}`}><div className="evidence-top"><div><span>源码证据</span><strong>{evidence?.symbol ?? "选择一条结论"}</strong></div><button className="icon-button" onClick={onClose} aria-label="关闭源码证据"><PanelRightClose size={18} /></button></div>{evidence ? <><button className="evidence-file" onClick={copyPath} title="复制仓库相对路径"><FileCode2 size={16} /><div><strong>{evidence.path.split("/").at(-1)}</strong><span>{evidence.path}</span></div></button><div className="source-meta"><span>证据行 {evidence.lines}</span><span>revision {evidence.revision.slice(0, 12)}</span></div>{loading ? <div className="source-loading"><LoaderCircle className="spin" size={18} />正在读取固定 revision…</div> : sourceError ? <div className="source-error"><AlertTriangle size={16} />{sourceError}</div> : source ? <><div className={`source-integrity ${verified ? "verified" : "failed"}`}><ShieldCheck size={15} />{verified ? "源码事实已与 Agent 证据核对" : "源码与 Agent 证据不一致"}<code>{source.contentSha256.slice(0, 12)}…</code></div><pre className="code-block"><code>{source.content.split("\n").map((line, index) => { const lineNumber = source.startLine + index; return <span className={lineNumber >= evidenceStart && lineNumber <= (evidenceEnd ?? evidenceStart) ? "evidence-line" : ""} key={lineNumber}><i>{lineNumber}</i>{line || " "}</span>; })}</code></pre><div className="source-actions"><button onClick={() => { setFullFile(false); setContextLines(contextLines === 5 ? 20 : 5); }}><Code2 size={14} />{contextLines === 5 ? "展开上下文" : "收起上下文"}</button><button onClick={() => setFullFile((value) => !value)}><ArrowUpRight size={14} />{fullFile ? "返回片段" : "受控全文"}</button></div></> : null}<div className="supports"><ShieldCheck size={17} /><div><span>Agent 结论</span><p>{evidence.claim}</p></div></div></> : <div className="evidence-empty"><Code2 size={28} /><p>点击结论旁的“查看证据”，核对后端返回的源码、符号、行号和 revision。</p></div>}</aside>;
 }
 
-function Composer({ open, initialPrompt, onClose, onSubmit, busy }: { open: boolean; initialPrompt: string; onClose: () => void; onSubmit: (mode: TaskMode, prompt: string) => void; busy: boolean }) {
+function Composer({ open, initialPrompt, onClose, onSubmit, busy, children }: { open: boolean; initialPrompt: string; onClose: () => void; onSubmit: (mode: TaskMode, prompt: string) => void; busy: boolean; children?: React.ReactNode }) {
   const [mode, setMode] = useState<TaskMode>("ANALYZE");
   const [prompt, setPrompt] = useState(initialPrompt);
   useEffect(() => { if (open) setPrompt(initialPrompt); }, [open, initialPrompt]);
   if (!open) return null;
-  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="composer-modal" role="dialog" aria-modal="true" aria-label="新建任务"><div className="composer-title"><div><span>新建真实任务</span><h2>你希望 LegacyPilot 做什么？</h2></div><button className="icon-button" onClick={onClose} aria-label="关闭新建任务"><X size={19} /></button></div><div className="mode-options">{(Object.keys(modeMeta) as TaskMode[]).map((item) => <button key={item} className={`mode-option option-${item.toLowerCase()} ${mode === item ? "active" : ""}`} onClick={() => setMode(item)} aria-pressed={mode === item}><span className="mode-option-icon">{item === "EXPLAIN" ? <MessageSquareText size={19} /> : item === "ANALYZE" ? <Search size={19} /> : <Code2 size={19} />}</span><strong>{modeMeta[item].label}</strong><small>{modeMeta[item].description}</small>{mode === item && <CheckCircle2 size={17} className="selected-check" />}</button>)}</div><label className="prompt-input"><span>任务描述</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} autoFocus /></label><div className="composer-hint"><ShieldCheck size={15} /><span>{mode === "CHANGE" ? "任务会真实创建工作区并执行；高风险步骤仍需独立审批。" : "任务强制只读，结构化结论和证据由真实后端生成。"}</span></div><div className="composer-actions"><button className="secondary" onClick={onClose}>取消</button><button className="primary start-button" disabled={busy || !prompt.trim()} onClick={() => onSubmit(mode, prompt.trim())}><Play size={15} />{busy ? "正在创建…" : "创建并运行"}</button></div></div></div>;
+  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><div className="composer-modal" role="dialog" aria-modal="true" aria-label="新建任务"><div className="composer-title"><div><span>新建真实任务</span><h2>你希望 LegacyPilot 做什么？</h2></div><button className="icon-button" onClick={onClose} aria-label="关闭新建任务"><X size={19} /></button></div><div className="mode-options">{(Object.keys(modeMeta) as TaskMode[]).map((item) => <button key={item} className={`mode-option option-${item.toLowerCase()} ${mode === item ? "active" : ""}`} onClick={() => setMode(item)} aria-pressed={mode === item}><span className="mode-option-icon">{item === "EXPLAIN" ? <MessageSquareText size={19} /> : item === "ANALYZE" ? <Search size={19} /> : <Code2 size={19} />}</span><strong>{modeMeta[item].label}</strong><small>{modeMeta[item].description}</small>{mode === item && <CheckCircle2 size={17} className="selected-check" />}</button>)}</div><label className="prompt-input"><span>任务描述</span><textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} autoFocus /></label>{children}<div className="composer-hint"><ShieldCheck size={15} /><span>{mode === "CHANGE" ? "任务会真实创建工作区并执行；高风险步骤仍需独立审批。" : "任务强制只读，结构化结论和证据由真实后端生成。"}</span></div><div className="composer-actions"><button className="secondary" onClick={onClose}>取消</button><button className="primary start-button" disabled={busy || !prompt.trim()} onClick={() => onSubmit(mode, prompt.trim())}><Play size={15} />{busy ? "正在创建…" : "创建并运行"}</button></div></div></div>;
 }
 
 function ConnectionModal({ open, value, error, onClose, onSave }: { open: boolean; value: ConnectionSettings; error?: string; onClose: () => void; onSave: (value: ConnectionSettings) => void }) {
@@ -399,23 +402,40 @@ const warningLabels: Record<string, string> = {
   GIT_HISTORY_UNAVAILABLE: "原项目没有 Git 历史，因此不能选择 Branch、Tag 或历史 Commit。",
 };
 
-function ProjectOnboardingModal({ open, onClose, onInspect, onInspectDirectory, onRegister }: {
+function ProjectOnboardingModal({ open, onClose, onInspect, onInspectDirectory, onRegister, onOpenDirectory, onBrowse }: {
   open: boolean;
   onClose: () => void;
   onInspect: (source: string, revision: string) => Promise<ProjectPreflight>;
   onInspectDirectory: (directoryName: string, files: File[]) => Promise<ProjectPreflight>;
   onRegister: (source: string, revision: string) => Promise<void>;
+  onOpenDirectory: (path: string) => Promise<void>;
+  onBrowse: (path?: string) => Promise<{path: string; parent?: string; directories: Array<{name: string; path: string}>}>;
 }) {
   const directoryInput = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState("");
+  const [localPath, setLocalPath] = useState("");
+  const [listing, setListing] = useState<Awaited<ReturnType<typeof onBrowse>>>();
+  const [advanced, setAdvanced] = useState(false);
   const [directoryName, setDirectoryName] = useState("");
   const [directoryFiles, setDirectoryFiles] = useState<File[]>([]);
   const [revision, setRevision] = useState("HEAD");
   const [inspection, setInspection] = useState<ProjectPreflight>();
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setSource(""); setDirectoryName(""); setDirectoryFiles([]); setRevision("HEAD"); setInspection(undefined); setProblem(undefined); } }, [open]);
+  useEffect(() => { if (open) { setSource(""); setLocalPath(""); setListing(undefined); setAdvanced(false); setDirectoryName(""); setDirectoryFiles([]); setRevision("HEAD"); setInspection(undefined); setProblem(undefined); } }, [open]);
   if (!open) return null;
+  const browse = async (path = localPath) => {
+    setBusy(true); setProblem(undefined);
+    try { const value = await onBrowse(path); setListing(value); setLocalPath(value.path); }
+    catch (cause) { setProblem((cause as Error).message); }
+    finally { setBusy(false); }
+  };
+  const openLocal = async () => {
+    setBusy(true); setProblem(undefined);
+    try { await onOpenDirectory(localPath.trim()); }
+    catch (cause) { setProblem((cause as Error).message); }
+    finally { setBusy(false); }
+  };
   const inspect = async () => {
     setBusy(true); setProblem(undefined);
     try { setInspection(directoryFiles.length > 0 ? await onInspectDirectory(directoryName, directoryFiles) : await onInspect(source.trim(), revision.trim())); }
@@ -455,12 +475,19 @@ function ProjectOnboardingModal({ open, onClose, onInspect, onInspectDirectory, 
     setDirectoryFiles(accepted); setProblem(undefined);
   };
   const sourceKindLabel = inspection?.sourceKind === "LOCAL_DIRECTORY" ? "本地目录快照" : inspection?.sourceKind === "LOCAL_GIT" ? "本地 Git" : "公共远程 Git";
-  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}><div className="composer-modal onboarding-modal" role="dialog" aria-modal="true" aria-label="接入项目"><div className="composer-title"><div><span>项目接入</span><h2>打开本地项目或 Git 仓库</h2></div><button className="icon-button" onClick={onClose} disabled={busy} aria-label="关闭项目接入"><X size={19} /></button></div><p className="connection-copy">项目不需要使用 Git，也不需要是 Java 项目或能够编译。选择本机目录会上传文件并创建内部只读快照，不会修改原目录。</p><div className="directory-picker"><input ref={directoryInput} className="visually-hidden" type="file" multiple {...({ webkitdirectory: "" } as React.InputHTMLAttributes<HTMLInputElement>)} onChange={(event) => selectDirectory(event.target.files)} /><button type="button" className="secondary" onClick={() => directoryInput.current?.click()}><FolderOpen size={16} />选择本地目录</button><span>{directoryFiles.length > 0 ? `已选择 ${directoryName}（${directoryFiles.length} 个文件）` : "或者填写后端可访问的路径 / Git URL"}</span></div><div className="onboarding-fields"><label className="prompt-input"><span>本地目录、Git 仓库路径或公共 Git URL</span><input value={source} autoFocus={!directoryFiles.length} disabled={directoryFiles.length > 0} placeholder="/absolute/path/to/project" onChange={(event) => updateSource(event.target.value)} /></label><label className="prompt-input"><span>Branch、Tag 或 Commit（仅 Git）</span><input value={revision} disabled={directoryFiles.length > 0} placeholder="HEAD" onChange={(event) => updateRevision(event.target.value)} /></label></div>{problem && <div className="connection-error" role="alert"><AlertTriangle size={16} />{problem}</div>}{inspection && <div className="preflight-result"><div className="preflight-heading"><CheckCircle2 size={18} /><div><strong>可以接入</strong><span>已固定到 {inspection.resolvedRevision.slice(0, 12)}… · 未执行编译</span></div></div><dl><div><dt>内部快照</dt><dd title={inspection.repositoryPath}>{inspection.repositoryPath}</dd></div><div><dt>类型</dt><dd>{sourceKindLabel}</dd></div><div><dt>技术栈</dt><dd>{inspection.technologies.join(" · ")}</dd></div><div><dt>来源状态</dt><dd>{inspection.sourceKind === "LOCAL_DIRECTORY" ? "已生成不可变快照" : inspection.clean ? "干净" : "有未提交改动（不纳入固定 revision）"}</dd></div></dl><div className="capability-list"><span>可用能力</span>{inspection.capabilities.map((item) => <strong key={item}><Check size={13} />{capabilityLabels[item] ?? item}</strong>)}</div>{inspection.warnings.length > 0 && <div className="preflight-warnings">{inspection.warnings.map((item) => <p key={item}><AlertTriangle size={13} />{warningLabels[item] ?? item}</p>)}</div>}</div>}<div className="composer-actions"><button className="secondary" onClick={onClose} disabled={busy}>取消</button>{inspection ? <><button className="secondary" onClick={() => setInspection(undefined)} disabled={busy}>重新检查</button><button className="primary" onClick={() => void register()} disabled={busy}>{busy ? "接入中…" : "确认接入并切换"}</button></> : <button className="primary" onClick={() => void inspect()} disabled={busy || (!source.trim() && directoryFiles.length === 0)}>{busy ? "正在预检…" : "预检项目"}</button>}</div></div></div>;
+  return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}><div className="composer-modal onboarding-modal" role="dialog" aria-modal="true" aria-label="打开工作目录"><div className="composer-title"><div><span>工作目录</span><h2>打开目录即可工作</h2></div><button className="icon-button" onClick={onClose} disabled={busy} aria-label="关闭工作目录"><X size={19} /></button></div>
+    <p className="connection-copy">直接读取当前文件，包括未提交的修改。审批通过后在原目录修改和验证，后台自动保存任务基线。无需 Git 或手动导入。</p>
+    <form className="open-directory-form" onSubmit={(event) => { event.preventDefault(); void openLocal(); }}>
+      <label className="prompt-input"><span>工作目录路径</span><input autoFocus value={localPath} disabled={busy} placeholder="/absolute/path/to/project" onChange={(event) => { setLocalPath(event.target.value); setListing(undefined); }} /></label>
+      <div className="directory-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void browse()}><FolderOpen size={16} />浏览目录</button><button type="submit" className="primary" disabled={busy || !localPath.trim()}>{busy ? "正在打开…" : "打开目录并开始"}</button></div>
+      <small>路径属于后端所在机器；本地运行时就是你的电脑，远程运行时请选择远程可访问的目录。</small>
+    </form>
+    {listing && <div className="directory-browser" aria-label="目录列表"><div><code>{listing.path}</code><button className="secondary" disabled={busy || !listing.parent} onClick={() => void browse(listing.parent)}>上一级</button></div>{listing.directories.map((dir) => <button key={dir.path} disabled={busy} onClick={() => void browse(dir.path)}><FolderOpen size={15} />{dir.name}<ChevronDown size={14} /></button>)}{listing.directories.length === 0 && <p>此目录下没有可浏览的子目录，可直接打开当前目录。</p>}</div>}
+    {problem && <div className="connection-error" role="alert"><AlertTriangle size={16} />{problem}</div>}
+    <button className="advanced-directory-toggle" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>高级：隔离工作区 / Git 仓库 / 上传副本 <ChevronDown size={15} /></button>
+    {advanced && <><p className="connection-copy">项目不需要使用 Git，也不需要是 Java 项目或能够编译。此处上传的是文件副本；任务在隔离工作区执行，完成后另行应用回原目录。</p><div className="directory-picker"><input ref={directoryInput} className="visually-hidden" type="file" multiple {...({ webkitdirectory: "" } as React.InputHTMLAttributes<HTMLInputElement>)} onChange={(event) => selectDirectory(event.target.files)} /><button type="button" className="secondary" onClick={() => directoryInput.current?.click()}><FolderOpen size={16} />选择本地目录</button><span>{directoryFiles.length > 0 ? `已选择 ${directoryName}（${directoryFiles.length} 个文件）` : "或者填写后端可访问的路径 / Git URL"}</span></div><div className="onboarding-fields"><label className="prompt-input"><span>本地目录、Git 仓库路径或公共 Git URL</span><input value={source} disabled={directoryFiles.length > 0} placeholder="/absolute/path/to/project" onChange={(event) => updateSource(event.target.value)} /></label><label className="prompt-input"><span>Branch、Tag 或 Commit（仅 Git）</span><input value={revision} disabled={directoryFiles.length > 0} placeholder="HEAD" onChange={(event) => updateRevision(event.target.value)} /></label></div>{inspection && <div className="preflight-result"><div className="preflight-heading"><CheckCircle2 size={18} /><div><strong>可以接入</strong><span>已固定到 {inspection.resolvedRevision.slice(0, 12)}… · 未执行编译</span></div></div><dl><div><dt>内部快照</dt><dd title={inspection.repositoryPath}>{inspection.repositoryPath}</dd></div><div><dt>类型</dt><dd>{sourceKindLabel}</dd></div><div><dt>技术栈</dt><dd>{inspection.technologies.join(" · ")}</dd></div><div><dt>来源状态</dt><dd>{inspection.sourceKind === "LOCAL_DIRECTORY" ? "已生成不可变快照" : inspection.clean ? "干净" : "有未提交改动（不纳入固定 revision）"}</dd></div></dl><div className="capability-list"><span>可用能力</span>{inspection.capabilities.map((item) => <strong key={item}><Check size={13} />{capabilityLabels[item] ?? item}</strong>)}</div>{inspection.warnings.length > 0 && <div className="preflight-warnings">{inspection.warnings.map((item) => <p key={item}><AlertTriangle size={13} />{warningLabels[item] ?? item}</p>)}</div>}</div>}<div className="composer-actions"><button className="secondary" onClick={onClose} disabled={busy}>取消</button>{inspection ? <><button className="secondary" onClick={() => setInspection(undefined)} disabled={busy}>重新检查</button><button className="primary" onClick={() => void register()} disabled={busy}>{busy ? "接入中…" : "确认接入并切换"}</button></> : <button className="primary" onClick={() => void inspect()} disabled={busy || (!source.trim() && directoryFiles.length === 0)}>{busy ? "正在预检…" : "预检项目"}</button>}</div></>}</div></div>;
 }
 
-function EmptyWorkspace({ loading, error, hasProjects, onSettings, onRefresh, onOnboard }: { loading: boolean; error?: string; hasProjects: boolean; onSettings: () => void; onRefresh: () => void; onOnboard: () => void }) {
-  return <div className="empty-workspace"><div className="agent-orbit">{loading ? <LoaderCircle className="spin" size={22} /> : error ? <AlertTriangle size={22} /> : <Bot size={22} />}<span /></div><h1>{loading ? "正在连接真实后端" : error ? "后端连接失败" : hasProjects ? "这个项目还没有任务" : "后端中还没有项目"}</h1><p>{error ?? (hasProjects ? "点击“新建任务”，LegacyPilot 会创建真实任务和运行。" : "接入任意本地目录或 Git 项目；不要求 Java，也不会预先执行编译。")}</p><div><button className="secondary" onClick={onSettings}><Settings size={15} />连接设置</button>{!error && <button className="secondary" onClick={onOnboard}><FolderPlus size={15} />接入项目</button>}<button className="primary" onClick={onRefresh}><RefreshCw size={15} />重新读取</button></div></div>;
-}
 
 function App() {
   const [settings, setSettings] = useState(defaultSettings);
@@ -471,7 +498,19 @@ function App() {
   const [selectedEvidence, setSelectedEvidence] = useState<string>();
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerPrompt, setComposerPrompt] = useState("分析每日累计转账限额应该怎么实现，会影响哪些组件？");
-  const [conversationMode, setConversationMode] = useState<TaskMode>("ANALYZE");
+  const [conversations, setConversations] = useState<ApiConversation[]>([]);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [librarySelection, setLibrarySelection] = useState<LibrarySelection>({ mode: "AUTO", documentIds: [] });
+  const [libraryDocuments, setLibraryDocuments] = useState<LibraryDocument[]>([]);
+  const [libraryEvidence, setLibraryEvidence] = useState<LibraryChunk>();
+  const [libraryError, setLibraryError] = useState("");
+  const [chatTurns, setChatTurns] = useState<ApiConversationTurn[]>([]);
+  const [chatId, setChatId] = useState<string>(() => sessionStorage.getItem("legacypilot.conversation") ?? "");
+  const chatRef = useRef(chatId);
+  const [chatEvidence, setChatEvidence] = useState<Evidence>();
+  const loadGeneration = useRef(0);
+  const pendingSend = useRef<{ content: string; id: string; key: string; preference: TaskMode | "AUTO"; libraryKey: string }>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -482,24 +521,28 @@ function App() {
   const [error, setError] = useState<string>();
   const [runEvents, setRunEvents] = useState<Record<string, ApiRunEvent[]>>({});
   const [liveRunId, setLiveRunId] = useState<string>();
+  const [streamEpoch, setStreamEpoch] = useState(0);
   const renderedConversation = useRef<{ id?: string; turns: number }>({ turns: 0 });
   const api = useMemo(() => new LegacyPilotApi(settings), [settings]);
   const project = projects.find((item) => item.id === projectId);
-  const selected = tasks.find((task) => task.id === selectedId) ?? tasks[0];
-  const conversationTasks = useMemo(() => selected ? tasks.filter((task) => task.conversationId === selected.conversationId).slice().reverse() : [], [tasks, selected?.conversationId]);
-  const conversationRoot = conversationTasks[0] ?? selected;
-  const conversationHeads = useMemo(() => {
-    const groups = new Map<string, DemoTask[]>();
-    for (const task of tasks) groups.set(task.conversationId, [...(groups.get(task.conversationId) ?? []), task]);
-    return [...groups.values()].map((items) => {
-      const latest = items[0];
-      const root = items[items.length - 1];
-      return { ...latest, title: root.title, prompt: root.prompt };
-    });
-  }, [tasks]);
-  const currentEvidence = useMemo(() => selected?.evidence.find((item) => item.id === selectedEvidence), [selected, selectedEvidence]);
+  const conversation = conversations.find((item) => item.id === chatId);
+  const selected = tasks.find((task) => task.id === selectedId && task.conversationId === chatId) ?? tasks.find((task) => task.conversationId === chatId);
+  const currentEvidence = chatEvidence ?? selected?.evidence.find((item) => item.id === selectedEvidence);
+  const libraryProjectRef = useRef(project?.id);
+  libraryProjectRef.current = project?.id;
+  const refreshLibrary = useCallback(async () => {
+    const id = project?.id; if (!id) return;
+    try { const items = await api.listLibraryDocuments(id); if (libraryProjectRef.current === id) { setLibraryDocuments(items); setLibraryError(""); } }
+    catch (cause) { if (libraryProjectRef.current === id) setLibraryError((cause as Error).message); }
+  }, [api, project?.id]);
+  useEffect(() => { setLibraryDocuments([]); setLibraryEvidence(undefined); setLibrarySelection({ mode: "AUTO", documentIds: [] }); void refreshLibrary(); }, [refreshLibrary]);
+  useEffect(() => { setLibrarySelection({ mode: "AUTO", documentIds: [] }); }, [chatId]);
+  const invalidLibrarySelection = librarySelection.mode === "SELECTED" && librarySelection.documentIds.length === 0;
+  const libraryControl = project ? <><LibrarySelectionControl value={librarySelection} documents={libraryDocuments} disabled={submitting} onChange={setLibrarySelection} />{libraryError && <small className="memory-warning">项目资料暂不可读取：{libraryError}</small>}</> : undefined;
+  const selectChat = (id: string) => { chatRef.current = id; setChatId(id); sessionStorage.setItem("legacypilot.conversation", id); setChatEvidence(undefined); setSelectedEvidence(undefined); };
 
   const load = useCallback(async (preferredProjectId?: string) => {
+    const generation = ++loadGeneration.current;
     setLoading(true);
     try {
       if (!settings.developerToken) {
@@ -521,13 +564,27 @@ function App() {
       }
       const available = await api.listProjects();
       setProjects(available);
-      const activeId = preferredProjectId && available.some((item) => item.id === preferredProjectId) ? preferredProjectId : available[0]?.id ?? "";
+      const allConversations = await api.listConversations();
+      const chosen = allConversations.find((item) => item.id === chatRef.current);
+      const activeId = chosen ? chosen.projectId ?? "" : (preferredProjectId !== undefined && available.some((item) => item.id === preferredProjectId) ? preferredProjectId : preferredProjectId === "" ? "" : available[0]?.id ?? "");
       setProjectId(activeId);
       if (activeId) sessionStorage.setItem(ACTIVE_PROJECT_KEY, activeId);
+      const activeConversation = chosen ?? allConversations.find((item) => (item.projectId ?? "") === activeId);
       const summaries = activeId ? await api.listTasks(activeId) : [];
-      const hydrated = await Promise.all(summaries.map((item) => hydrateTask(api, item)));
+      const hydrated = await Promise.all(summaries
+        .filter((item) => item.conversationId === activeConversation?.id)
+        .map((item) => hydrateTask(api, item)));
+      const loadedTurns: ApiConversationTurn[] = [];
+      if (activeConversation) {
+        let page = await api.listTurns(activeConversation.id);
+        while (page.length) { loadedTurns.push(...page); if (page.length < 200) break; page = await api.listTurns(activeConversation.id, page[page.length - 1].sequence); }
+      }
+      if (generation !== loadGeneration.current) return;
+      setConversations(allConversations);
+      if (activeConversation) { chatRef.current = activeConversation.id; setChatId(activeConversation.id); sessionStorage.setItem("legacypilot.conversation", activeConversation.id); }
+      setChatTurns(loadedTurns);
       setTasks(hydrated);
-      setSelectedId((current) => hydrated.some((item) => item.id === current) ? current : hydrated[0]?.id);
+      setSelectedId((current) => hydrated.some((item) => item.id === current && item.conversationId === activeConversation?.id) ? current : hydrated.find((item) => item.conversationId === activeConversation?.id)?.id);
       setError(undefined);
     } catch (cause) {
       const problem = cause as ApiError;
@@ -550,7 +607,7 @@ function App() {
     } finally { setLoading(false); }
   }, [api, settings]);
 
-  useEffect(() => { void load(projectId); }, [api]);
+  useEffect(() => { void load(projectId); }, [api, chatId]);
   useEffect(() => {
     const runId = selected?.runId;
     if (!runId) return;
@@ -567,36 +624,54 @@ function App() {
       },
       (connected) => setLiveRunId(connected ? runId : undefined),
     );
-  }, [api, selected?.runId, load, projectId]);
+  }, [api, selected?.runId, streamEpoch, load, projectId]);
   useEffect(() => {
-    if (error || !tasks.some((task) => task.status === "RUNNING" || task.rawStatus === "WAITING_FOR_APPROVAL")) return;
-    const timer = window.setInterval(() => void load(projectId), liveRunId ? 10_000 : 2500);
+    if (error) return;
+    const active = chatTurns.some((turn) => turn.status === "QUEUED" || turn.status === "PROCESSING")
+      || tasks.some((task) => task.conversationId === chatId && (RUNNING_STATUSES.has(task.rawStatus ?? "") || task.rawStatus === "WAITING_FOR_APPROVAL" || task.rawStatus === "NEEDS_REVIEW"));
+    const timer = window.setInterval(() => void load(projectId), active ? 1500 : 10_000);
     return () => window.clearInterval(timer);
-  }, [tasks, load, projectId, error, liveRunId]);
+  }, [load, projectId, error, chatTurns, tasks, chatId]);
   useEffect(() => {
     const previous = renderedConversation.current;
-    if (previous.id === selected?.conversationId && conversationTasks.length > previous.turns) {
-      window.requestAnimationFrame(() => {
-        const scroller = document.querySelector<HTMLElement>(".main-scroll");
-        if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
-      });
-    }
-    renderedConversation.current = { id: selected?.conversationId, turns: conversationTasks.length };
-  }, [selected?.conversationId, conversationTasks.length]);
+    if (previous.id === chatId && chatTurns.length > previous.turns) window.requestAnimationFrame(() => {
+      const scroller = document.querySelector<HTMLElement>(".main-scroll");
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
+    });
+    renderedConversation.current = { id: chatId, turns: chatTurns.length };
+  }, [chatId, chatTurns.length]);
 
-  const chooseProject = (id: string) => { if (id === "__remove_current_project__") { void removeCurrentProject(); return; } sessionStorage.setItem(ACTIVE_PROJECT_KEY, id); setSelectedEvidence(undefined); void load(id); };
-  const openComposer = (prompt = "分析每日累计转账限额应该怎么实现，会影响哪些组件？") => { setComposerPrompt(prompt); setComposerOpen(true); };
-  const submit = async (mode: TaskMode, prompt: string, conversationId?: string) => {
-    if (!project) return;
+  const newConversation = async (associatedProject?: string) => {
+    const created = await api.createConversation(associatedProject);
+    selectChat(created.id);
+    setConversations((current) => [created, ...current]); setChatTurns([]); setSelectedId(undefined);
+    await load(associatedProject ?? "");
+    return created.id;
+  };
+  const chooseProject = (id: string) => {
+    if (id === "__remove_current_project__") { void removeCurrentProject(); return; }
+    const change = async () => {
+      if (conversation && !conversation.projectId && id) { await api.bindConversation(conversation.id, id); }
+      else if (conversation?.projectId !== (id || undefined)) { await newConversation(id || undefined); }
+      sessionStorage.setItem(ACTIVE_PROJECT_KEY, id); setProjectId(id); setSelectedEvidence(undefined); setChatEvidence(undefined); await load(id);
+    };
+    void change().catch((cause: Error) => setError(cause.message));
+  };
+  const openComposer = (prompt = "") => { setComposerPrompt(prompt); setComposerOpen(true); };
+  const submit = async (mode: TaskMode | "AUTO", prompt: string, selection = librarySelection) => {
     setSubmitting(true);
     try {
-      const created = await api.createTask(project.id, mode, prompt, conversationId);
-      const run = await api.startRun(created.id);
-      setComposerOpen(false);
-      await load(project.id);
-      setSelectedId(created.id);
-      void api.executeRun(run.id, run.version).then(() => load(project.id)).catch((cause: Error) => setError(cause.message));
-    } catch (cause) { setError((cause as Error).message); } finally { setSubmitting(false); }
+      const id = chatRef.current || await newConversation(project?.id);
+      const prior = pendingSend.current;
+      const library = project ? selection : undefined;
+      const libraryKey = JSON.stringify(library);
+      const key = prior?.id === id && prior.content === prompt && prior.preference === mode && prior.libraryKey === libraryKey ? prior.key : crypto.randomUUID();
+      pendingSend.current = { content: prompt, id, key, preference: mode, libraryKey };
+      await api.sendTurn(id, prompt, mode, key, library);
+      setLibrarySelection({ mode: "AUTO", documentIds: [] });
+      pendingSend.current = undefined;
+      setComposerOpen(false); await load(project?.id ?? "");
+    } catch (cause) { setError((cause as Error).message); throw cause; } finally { setSubmitting(false); }
   };
   const focusConversationComposer = () => {
     window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(".conversation-input textarea")?.focus());
@@ -639,6 +714,7 @@ function App() {
         const refreshed = await api.getRun(selected.runId);
         await apply(refreshed.version);
       }
+      if (action !== "CANCEL") setStreamEpoch((current) => current + 1);
       await load(projectId);
     } catch (cause) {
       const problem = cause as ApiError;
@@ -656,11 +732,16 @@ function App() {
   const inspectProject = (source: string, revision: string) => api.preflightProject(source, revision);
   const inspectDirectory = (directoryName: string, files: File[]) => api.preflightDirectory(directoryName, files);
   const registerProject = async (source: string, revision: string) => {
-    const created = await api.registerProject(source, revision);
+    await activateDirectory(await api.registerProject(source, revision));
+  };
+  const openDirectory = async (path: string) => { await activateDirectory(await api.openDirectory(path)); };
+  const activateDirectory = async (created: ApiProject) => {
     sessionStorage.setItem(ACTIVE_PROJECT_KEY, created.id);
     setProjectId(created.id);
     setSelectedEvidence(undefined);
     setOnboardingOpen(false);
+    if (conversation && !conversation.projectId) await api.bindConversation(conversation.id, created.id);
+    else await newConversation(created.id);
     await load(created.id);
   };
 
@@ -670,7 +751,7 @@ function App() {
     try {
       await api.removeProject(project.id);
       sessionStorage.removeItem(ACTIVE_PROJECT_KEY);
-      setSelectedId(undefined); setSelectedEvidence(undefined); setTasks([]);
+      chatRef.current = ""; setChatId(""); setChatTurns([]); setSelectedId(undefined); setSelectedEvidence(undefined); setTasks([]);
       await load();
     } catch (cause) {
       const problem = cause as ApiError;
@@ -678,7 +759,18 @@ function App() {
     } finally { setSubmitting(false); }
   };
 
-  return <div className="app-shell"><Sidebar projects={projects} project={project} tasks={conversationHeads} selectedId={selected?.conversationId} onProject={chooseProject} onSelect={(id) => { setSelectedId(id); setSelectedEvidence(undefined); }} onNew={() => openComposer()} onOnboard={() => setOnboardingOpen(true)} onSettings={() => setSettingsOpen(true)} open={sidebarOpen} onClose={() => setSidebarOpen(false)} /><div className="workspace"><Topbar task={conversationRoot} project={project} connected={!error && !loading} onMenu={() => setSidebarOpen(true)} onRefresh={() => void load(projectId)} onSettings={() => setSettingsOpen(true)} />{selected && conversationRoot ? <><main className="main-scroll"><div className="main-column conversation-column"><TaskHeader task={selected} title={conversationRoot.prompt} turns={conversationTasks.length} /><div className="conversation-thread">{conversationTasks.map((turn) => <article className="conversation-turn" key={turn.id}><div className="conversation-user"><div className="user-avatar">你</div><div><span><ModeBadge mode={turn.mode} />{turn.time}</span><p>{turn.prompt}</p></div></div><div className="conversation-assistant"><div className="assistant-avatar"><Bot size={15} /></div><div><ResultView task={turn} onEvidence={(evidenceId) => { setSelectedId(turn.id); setSelectedEvidence(evidenceId); }} onFollowUp={focusConversationComposer} />{turn.id === selected.id && <ExecutionDetails task={turn} events={turn.runId ? runEvents[turn.runId] ?? [] : []} live={liveRunId === turn.runId} recoveryBusy={recoveryBusy} approvalBusy={approvalBusy} onRecover={recover} onDecision={decide} onApply={applyToSource} defaultTarget={project?.source.startsWith("/") ? project.source : ""} />}</div></div></article>)}</div></div></main><ConversationComposer mode={conversationMode} onMode={setConversationMode} busy={submitting} disabled={selected.status === "RUNNING" || selected.rawStatus === "WAITING_FOR_APPROVAL"} onSubmit={(prompt) => void submit(conversationMode, prompt, selected.conversationId)} /></> : <EmptyWorkspace loading={loading} error={error} hasProjects={projects.length > 0} onSettings={() => setSettingsOpen(true)} onRefresh={() => void load(projectId)} onOnboard={() => setOnboardingOpen(true)} />}{!currentEvidence && selected?.evidence.length > 0 && <button className="evidence-peek" onClick={() => setSelectedEvidence(selected.evidence[0]?.id)}><PanelRightOpen size={17} />源码证据<span>{selected.evidence.length}</span></button>}</div><EvidencePanel evidence={currentEvidence} projectId={selected?.projectId} api={api} onClose={() => setSelectedEvidence(undefined)} />{sidebarOpen && <button className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-label="关闭侧栏" />}<Composer open={composerOpen} initialPrompt={composerPrompt} onClose={() => setComposerOpen(false)} onSubmit={(mode, prompt) => submit(mode, prompt)} busy={submitting} /><ProjectOnboardingModal open={onboardingOpen} onClose={() => setOnboardingOpen(false)} onInspect={inspectProject} onInspectDirectory={inspectDirectory} onRegister={registerProject} /><ConnectionModal open={settingsOpen} value={settings} error={error} onClose={() => setSettingsOpen(false)} onSave={saveSettings} /></div>;
+  return <div className="app-shell"><Sidebar projects={projects} project={project} conversations={conversations} selectedId={chatId} onProject={chooseProject} onSelect={selectChat} onNew={() => { void newConversation(project?.id).catch((cause: Error) => setError(cause.message)); }} onAdvanced={() => { void newConversation(project?.id).then(() => openComposer()).catch((cause: Error) => setError(cause.message)); }} onOnboard={() => setOnboardingOpen(true)} onSettings={() => setSettingsOpen(true)} open={sidebarOpen} onClose={() => setSidebarOpen(false)} /><div className="workspace"><Topbar task={selected} project={project} connected={!error} onMenu={() => setSidebarOpen(true)} onRefresh={() => void load(projectId)} onSettings={() => setSettingsOpen(true)} />
+    <main className="main-scroll"><div className="main-column conversation-column">
+      {project && <div className="project-context-actions"><button className="secondary" onClick={() => setLibraryOpen(true)}>项目资料</button><button className="secondary memory-open" onClick={() => setMemoryOpen(true)}>项目记忆</button></div>}
+      {error && <div className="connection-error" role="alert">{error}<button className="secondary" onClick={() => void load(projectId)}>重新连接</button></div>}
+      {conversation ? <section className="task-header"><div className="eyebrow-row"><span>自动识别</span>{selected && <><span>RUN {runCode(selected.runId)}</span><span>{selected.rawStatus}</span></>}</div><div className="conversation-title"><div><span>{conversation.projectId ? "项目对话" : "普通聊天"} · {chatTurns.length} 轮</span><h1>{conversation.title}</h1></div><MessageSquareText size={22} /></div></section> : <section className="chat-welcome"><Bot size={32} /><h1>有什么想聊的？</h1><p>可以直接聊天、讨论方案，或打开工作目录后询问代码和执行修改。</p><button className="secondary" onClick={() => setOnboardingOpen(true)}><FolderPlus size={15} />打开工作目录</button></section>}
+      <div className="conversation-thread">{chatTurns.map((turn) => {
+        const task = tasks.find((item) => item.id === turn.taskId);
+        return <article className="conversation-turn" key={turn.id}><div className="conversation-user"><div className="user-avatar">你</div><div><span>{turn.result?.kind === "TASK" && task ? <ModeBadge mode={task.mode} /> : "自动识别"} · {displayTime(turn.createdAt)}</span><p>{turn.content}</p></div></div><div className="conversation-assistant"><div className="assistant-avatar"><Bot size={15} /></div><div>
+          {turn.status === "FAILED" ? <div className="content-card chat-answer" role="alert"><p>{runtimeMessage(turn.error)}</p><button className="secondary" disabled={submitting} onClick={() => { void submit(turn.preference as TaskMode | "AUTO", turn.content, turn.library ?? { mode: "AUTO", documentIds: [] }).catch(() => {}); }}>重新发送</button></div> : task ? <><ResultView task={task} onDocumentEvidence={setLibraryEvidence} onEvidence={(evidenceId) => { setSelectedId(task.id); setChatEvidence(undefined); setSelectedEvidence(evidenceId); }} onFollowUp={focusConversationComposer} /><button className="task-detail-toggle secondary" onClick={() => setSelectedId(task.id)}>查看此任务详情</button>{task.id === selected?.id && <ExecutionDetails task={task} events={task.runId ? runEvents[task.runId] ?? [] : []} live={liveRunId === task.runId} recoveryBusy={recoveryBusy} approvalBusy={approvalBusy} onRecover={recover} onDecision={decide} onApply={applyToSource} defaultTarget={project?.source.startsWith("/") ? project.source : ""} />}</> : turn.status === "QUEUED" || turn.status === "PROCESSING" ? <div className="content-card chat-answer"><LoaderCircle className="spin" size={17} />正在处理…</div> : <div className="content-card chat-answer"><p>{turn.result?.answer}</p>{turn.result?.evidence.map((item) => <button className="source-citation secondary" key={item.id} onClick={() => { setSelectedEvidence(undefined); setChatEvidence({ id: item.id, path: item.path, symbol: item.symbol, lines: `${item.startLine}–${item.endLine}`, excerpt: item.excerpt, revision: item.revision, excerptSha256: item.excerptSha256, claim: turn.result?.answer ?? "" }); }}>查看证据 · {item.path}:{item.startLine}</button>)}{turn.result?.documentEvidence?.map((chunk) => <button className="source-citation document-citation secondary" key={chunk.id} onClick={() => setLibraryEvidence(chunk)}>查看资料 · {chunk.title}:{chunk.startLine}</button>)}{turn.result?.metrics.durationMillis && <small className="chat-usage">{(Number(turn.result.metrics.durationMillis) / 1000).toFixed(1)}s · {turn.result.metrics.tokens ?? 0} tokens</small>}</div>}
+        <LibraryUsage api={api} conversation={chatId} turn={turn.id} count={turn.result?.metrics.libraryCount} status={turn.result?.metrics.libraryStatus} citedIds={turn.result?.documentEvidence?.map((chunk) => chunk.id)} onEvidence={setLibraryEvidence} />{task?.runId && task.id === selected?.id && <LibraryUsage api={api} run={task.runId} onEvidence={setLibraryEvidence} />}<MemoryUsage api={api} conversation={chatId} turn={turn.id} count={turn.result?.metrics.memoryCount} unavailable={turn.result?.metrics.memoryStatus === "UNAVAILABLE"} /></div></div></article>;
+      })}</div>
+    </div></main>{memoryOpen && project && <ProjectMemoryPanel key={project.id} api={api} project={project.id} onClose={() => setMemoryOpen(false)} />}<ConversationComposer busy={submitting || invalidLibrarySelection} onSubmit={(prompt) => submit("AUTO", prompt)} onAdvanced={() => openComposer()}>{!composerOpen && libraryControl}</ConversationComposer></div><EvidencePanel evidence={currentEvidence} projectId={conversation?.projectId ?? undefined} api={api} onClose={() => { setSelectedEvidence(undefined); setChatEvidence(undefined); }} />{sidebarOpen && <button className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-label="关闭侧栏" />}{libraryOpen && project && <ProjectLibraryPanel key={project.id} api={api} project={project.id} defaultPath={project.workspaceMode === "DIRECT" ? project.source : project.repositoryPath} onClose={() => setLibraryOpen(false)} onChanged={refreshLibrary} />}{libraryEvidence && <LibraryEvidenceDialog key={libraryEvidence.id} api={api} chunk={libraryEvidence} onClose={() => setLibraryEvidence(undefined)} />}<Composer open={composerOpen} initialPrompt={composerPrompt} onClose={() => setComposerOpen(false)} onSubmit={(mode, prompt) => { void submit(mode, prompt).catch(() => {}); }} busy={submitting || invalidLibrarySelection}>{libraryControl}</Composer><ProjectOnboardingModal open={onboardingOpen} onClose={() => setOnboardingOpen(false)} onInspect={inspectProject} onInspectDirectory={inspectDirectory} onRegister={registerProject} onOpenDirectory={openDirectory} onBrowse={(path) => api.browseDirectories(path)} /><ConnectionModal open={settingsOpen} value={settings} error={error} onClose={() => setSettingsOpen(false)} onSave={saveSettings} /></div>;
 }
 
 createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);

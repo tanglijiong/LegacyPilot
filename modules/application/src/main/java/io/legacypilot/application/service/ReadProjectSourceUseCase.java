@@ -25,7 +25,7 @@ public final class ReadProjectSourceUseCase {
         projects
             .findById(new ProjectId(projectId))
             .orElseThrow(() -> new ResourceNotFoundException("Project", projectId));
-    if (!project.baseRevision().value().equalsIgnoreCase(request.revision())) {
+    if (!project.direct() && !project.baseRevision().value().equalsIgnoreCase(request.revision())) {
       throw new SourceAccessException(
           SourceAccessException.Reason.REVISION_MISMATCH,
           "Requested revision does not match the registered project revision");

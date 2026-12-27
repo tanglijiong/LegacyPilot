@@ -1,0 +1,616 @@
+{
+  "project": {
+    "id": "project-996f3805-f600-491c-ae45-f74f815712f3",
+    "source": "/private/var/folders/6d/hy541pp94p1gc6ljx9hfzmgh0000gn/T/legacypilot-directory-browser-9c7nuyg6/current-code",
+    "repositoryPath": "/var/folders/6d/hy541pp94p1gc6ljx9hfzmgh0000gn/T/legacy-pilot-e2e-restart.ZRiP1U/work/repositories/directory-5635cd92d1b578a0621ca056873e84bd3b3c8fb9d3ebccd5fe142db94c69f598",
+    "baseRevision": "54a467b6356ac7c2d11fffe90ab1b8733e395e46",
+    "registeredAt": "2026-10-22T06:07:40.356769Z",
+    "workspaceMode": "DIRECT"
+  },
+  "conversation": {
+    "id": "conversation-f65d0b65-cfad-452e-9aac-8fb1249e000b",
+    "title": "TransferService 是做什么的？",
+    "projectId": "project-996f3805-f600-491c-ae45-f74f815712f3",
+    "createdAt": "2026-10-22T06:07:40.365707Z",
+    "updatedAt": "2026-10-22T06:08:51.181561Z"
+  },
+  "turns": [
+    {
+      "id": "turn-13a0401e-0942-444e-b499-491fc4169d86",
+      "conversationId": "conversation-f65d0b65-cfad-452e-9aac-8fb1249e000b",
+      "sequence": 1,
+      "preference": "AUTO",
+      "content": "TransferService 是做什么的？",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "PROJECT_QA",
+        "taskMode": "",
+        "answer": "转账写入集中在 TransferService，并直接调用仓储保存。",
+        "reason": "识别当前用户请求",
+        "evidence": [
+          {
+            "id": "source-1",
+            "path": "src/main/java/io/legacypilot/samples/banking/TransferService.java",
+            "symbol": "io.legacypilot.samples.banking",
+            "startLine": 1,
+            "endLine": 40,
+            "excerpt": "package io.legacypilot.samples.banking;\n\nimport java.math.BigDecimal;\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.util.Objects;\nimport java.util.UUID;\nimport org.springframework.stereotype.Service;\n\n/** Baseline transfer service. Daily limit enforcement is intentionally absent. */\n@Service\npublic final class TransferService {\n  private final TransferRepository repository;\n  private final AccountRepository accounts;\n  private final CustomerRepository customers;\n  private final Clock clock;\n\n  public TransferService(\n      TransferRepository repository,\n      AccountRepository accounts,\n      CustomerRepository customers,\n      Clock clock) {\n    this.repository = Objects.requireNonNull(repository);\n    this.accounts = Objects.requireNonNull(accounts);\n    this.customers = Objects.requireNonNull(customers);\n    this.clock = Objects.requireNonNull(clock);\n  }\n\n  public TransferRecord transfer(String accountId, BigDecimal amount) {\n    var transfer =\n        new TransferRecord(UUID.randomUUID().toString(), accountId, amount, clock.instant());\n    repository.save(transfer);\n    return transfer;\n  }\n\n  public java.util.List<TransferRecord> history(\n      String accountId, Instant fromInclusive, Instant toExclusive) {\n    return repository.findByAccountIdAndOccurredAtBetween(accountId, fromInclusive, toExclusive);\n  }\n}",
+            "revision": "54a467b6356ac7c2d11fffe90ab1b8733e395e46",
+            "excerptSha256": "887bc3abc72f1e8dc4a315befe6434e09f50abc6bd80d56808b82f75bdb4bf4b"
+          }
+        ],
+        "metrics": {
+          "memoryCount": "0",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "tokens": "400",
+          "durationMillis": "753",
+          "costUsd": "0",
+          "memoryMillis": "29",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "taskId": null,
+      "runId": null,
+      "error": "",
+      "attempts": 1,
+      "owner": "chat-bf1fb460-a542-42e2-a75a-e44c2703e156",
+      "leaseExpiresAt": "2026-10-22T06:10:26.847090Z",
+      "createdAt": "2026-10-22T06:07:56.843047Z",
+      "updatedAt": "2026-10-22T06:07:57.601633Z"
+    },
+    {
+      "id": "turn-6055b9d8-43db-41c4-b2f8-a68def53ff92",
+      "conversationId": "conversation-f65d0b65-cfad-452e-9aac-8fb1249e000b",
+      "sequence": 2,
+      "preference": "AUTO",
+      "content": "[INTERVIEW_DEMO_CHANGE] 执行修改：仅更新 TransferService 的类注释，保留当前目录已有的其他修改。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "TASK",
+        "taskMode": "CHANGE",
+        "answer": "required checks passed",
+        "reason": "识别当前用户请求",
+        "evidence": [],
+        "metrics": {
+          "resolvedRequirement": "[INTERVIEW_DEMO_CHANGE] 执行修改：仅更新 TransferService 的类注释，保留当前目录已有的其他修改。",
+          "modelCalls": "1",
+          "tokens": "200",
+          "memoryCount": "0",
+          "transientRetries": "0",
+          "durationMillis": "62",
+          "taskContext": "用户：TransferService 是做什么的？\n助手：转账写入集中在 TransferService，并直接调用仓储保存。\n\n当前用户请求（优先）：\n[INTERVIEW_DEMO_CHANGE] 执行修改：仅更新 TransferService 的类注释，保留当前目录已有的其他修改。",
+          "memoryMillis": "21",
+          "costUsd": "0",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "taskId": "task-b6ab1478-3747-46a4-9c07-96d47259f68b",
+      "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+      "error": "",
+      "attempts": 1,
+      "owner": "chat-bf1fb460-a542-42e2-a75a-e44c2703e156",
+      "leaseExpiresAt": "2026-10-22T06:10:53.867484Z",
+      "createdAt": "2026-10-22T06:08:23.865762Z",
+      "updatedAt": "2026-10-22T06:08:23.931332Z"
+    },
+    {
+      "id": "turn-b7d80db5-af33-451f-b650-1cccad539def",
+      "conversationId": "conversation-f65d0b65-cfad-452e-9aac-8fb1249e000b",
+      "sequence": 3,
+      "preference": "AUTO",
+      "content": "谢谢，先聊聊，审批继续保留。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "可以，我们继续讨论这个方案。",
+        "reason": "识别当前用户请求",
+        "evidence": [],
+        "metrics": {
+          "memoryCount": "0",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "tokens": "400",
+          "durationMillis": "28",
+          "costUsd": "0",
+          "memoryMillis": "20",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "taskId": null,
+      "runId": null,
+      "error": "",
+      "attempts": 1,
+      "owner": "chat-bf1fb460-a542-42e2-a75a-e44c2703e156",
+      "leaseExpiresAt": "2026-10-22T06:11:21.184146Z",
+      "createdAt": "2026-10-22T06:08:51.181254Z",
+      "updatedAt": "2026-10-22T06:08:51.213568Z"
+    }
+  ],
+  "run": {
+    "id": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+    "taskId": "task-b6ab1478-3747-46a4-9c07-96d47259f68b",
+    "status": "SUCCEEDED",
+    "version": 9,
+    "workspaceId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+    "terminalReason": "all required checks passed",
+    "createdAt": "2026-10-22T06:08:23.903763Z",
+    "updatedAt": "2026-10-22T06:09:34.520516Z",
+    "history": [
+      {
+        "sequence": 1,
+        "from": "CREATED",
+        "to": "PREPARING_WORKSPACE",
+        "occurredAt": "2026-10-22T06:08:23.905516Z",
+        "reason": "run started"
+      },
+      {
+        "sequence": 2,
+        "from": "PREPARING_WORKSPACE",
+        "to": "WORKSPACE_READY",
+        "occurredAt": "2026-10-22T06:08:23.922816Z",
+        "reason": "workspace prepared"
+      },
+      {
+        "sequence": 3,
+        "from": "WORKSPACE_READY",
+        "to": "QUEUED",
+        "occurredAt": "2026-10-22T06:08:23.927366Z",
+        "reason": "execution command accepted"
+      },
+      {
+        "sequence": 4,
+        "from": "QUEUED",
+        "to": "PLANNING",
+        "occurredAt": "2026-10-22T06:08:23.984012Z",
+        "reason": "agent execution started"
+      },
+      {
+        "sequence": 5,
+        "from": "PLANNING",
+        "to": "WAITING_FOR_APPROVAL",
+        "occurredAt": "2026-10-22T06:08:24.228544Z",
+        "reason": "approval required"
+      },
+      {
+        "sequence": 6,
+        "from": "WAITING_FOR_APPROVAL",
+        "to": "WAITING_FOR_APPROVAL",
+        "occurredAt": "2026-10-22T06:09:16.339652Z",
+        "reason": "approved by demo-approver"
+      },
+      {
+        "sequence": 7,
+        "from": "WAITING_FOR_APPROVAL",
+        "to": "EXECUTING",
+        "occurredAt": "2026-10-22T06:09:16.363525Z",
+        "reason": "agent execution resumed"
+      },
+      {
+        "sequence": 8,
+        "from": "EXECUTING",
+        "to": "VERIFYING",
+        "occurredAt": "2026-10-22T06:09:34.518514Z",
+        "reason": "verification completed"
+      },
+      {
+        "sequence": 9,
+        "from": "VERIFYING",
+        "to": "SUCCEEDED",
+        "occurredAt": "2026-10-22T06:09:34.520516Z",
+        "reason": "all required checks passed"
+      }
+    ]
+  },
+  "review": {
+    "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+    "status": "SUCCEEDED",
+    "planVersion": 1,
+    "steps": [
+      "准备受治理变更",
+      "等待独立审批",
+      "执行验证"
+    ],
+    "affectedFiles": [
+      "src/main/java/io/legacypilot/samples/banking/TransferService.java"
+    ],
+    "risk": "MEDIUM",
+    "rationale": "通过审批边界验证真实变更工作流。",
+    "action": null,
+    "policyChecks": [
+      {
+        "name": "workspace-boundary",
+        "status": "PASSED",
+        "detail": "Only the selected run workspace can be modified"
+      },
+      {
+        "name": "separation-of-duties",
+        "status": "PASSED",
+        "detail": "The run initiator cannot approve this action"
+      },
+      {
+        "name": "digest-binding",
+        "status": "PASSED",
+        "detail": "Approval is bound to the exact action and plan digests"
+      }
+    ],
+    "diff": [
+      {
+        "path": "src/main/java/io/legacypilot/samples/banking/TransferService.java",
+        "status": "MODIFIED",
+        "additions": 1,
+        "deletions": 1,
+        "truncated": false,
+        "lines": [
+          {
+            "oldLine": 7,
+            "newLine": 7,
+            "kind": "CONTEXT",
+            "text": "import java.util.UUID;"
+          },
+          {
+            "oldLine": 8,
+            "newLine": 8,
+            "kind": "CONTEXT",
+            "text": "import org.springframework.stereotype.Service;"
+          },
+          {
+            "oldLine": 9,
+            "newLine": 9,
+            "kind": "CONTEXT",
+            "text": ""
+          },
+          {
+            "oldLine": 10,
+            "newLine": null,
+            "kind": "DELETE",
+            "text": "/** Baseline transfer service. Daily limit enforcement is intentionally absent. */"
+          },
+          {
+            "oldLine": null,
+            "newLine": 10,
+            "kind": "ADD",
+            "text": "/** Baseline transfer service. Candidate changes must pass governed review and verification. */"
+          },
+          {
+            "oldLine": 11,
+            "newLine": 11,
+            "kind": "CONTEXT",
+            "text": "@Service"
+          },
+          {
+            "oldLine": 12,
+            "newLine": 12,
+            "kind": "CONTEXT",
+            "text": "public final class TransferService {"
+          },
+          {
+            "oldLine": 13,
+            "newLine": 13,
+            "kind": "CONTEXT",
+            "text": "  private final TransferRepository repository;"
+          }
+        ],
+        "error": ""
+      }
+    ],
+    "verification": [
+      {
+        "category": "STATIC_ANALYSIS",
+        "name": "workspace_integrity",
+        "status": "PASSED",
+        "required": "true",
+        "summary": "All paths remain inside workspace",
+        "command": "",
+        "duration": "PT0.005021S"
+      },
+      {
+        "category": "STATIC_ANALYSIS",
+        "name": "diff-policy",
+        "status": "PASSED",
+        "required": "true",
+        "summary": "Diff scope accepted: 2 changed lines",
+        "command": "git_diff",
+        "duration": "PT0.034459S"
+      },
+      {
+        "category": "COMPILE",
+        "name": "compile",
+        "status": "PASSED",
+        "required": "true",
+        "summary": "BUILD SUCCESS",
+        "command": "compile_project",
+        "duration": "PT3.455852S"
+      },
+      {
+        "category": "TEST",
+        "name": "tests",
+        "status": "PASSED",
+        "required": "true",
+        "summary": "tests=2, failures=0, errors=0, skipped=0",
+        "command": "run_tests",
+        "duration": "PT4.155771S"
+      },
+      {
+        "category": "STATIC_ANALYSIS",
+        "name": "static-analysis",
+        "status": "PASSED",
+        "required": "false",
+        "summary": "BUILD SUCCESS",
+        "command": "static_analysis",
+        "duration": "PT10.346347S"
+      }
+    ],
+    "decision": {
+      "decision": "APPROVED",
+      "actor": "demo-approver",
+      "reason": "已核对：仅修改类注释，保留本地 pom.xml 编辑与未跟踪文件。",
+      "actionDigest": "492e415c74ef14c42fd883c17b2a8935cf37c1435329957bcc5c46c0e6a84c4a",
+      "planDigest": "fb2a45a815d7a8ded9d3c4a6346c2fa5f51578ddaad9984308e3891e40d50535",
+      "decidedAt": "2026-10-22T06:09:16.399849Z"
+    },
+    "replanAvailable": true,
+    "workspaceMode": "DIRECT",
+    "workspacePath": "/private/var/folders/6d/hy541pp94p1gc6ljx9hfzmgh0000gn/T/legacypilot-directory-browser-9c7nuyg6/current-code"
+  },
+  "report": {
+    "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+    "status": "SUCCEEDED",
+    "summary": "required checks passed",
+    "steps": 2,
+    "modelTokens": 400,
+    "estimatedCostUsd": 0,
+    "duration": "PT1M10.431081S",
+    "risk": "LOW",
+    "plan": [
+      "准备受治理变更",
+      "等待独立审批",
+      "执行验证"
+    ],
+    "verification": [
+      {
+        "required": "true",
+        "status": "PASSED",
+        "evidence": "All paths remain inside workspace",
+        "duration": "PT0.005021S",
+        "command": "",
+        "artifactReference": "",
+        "repairable": "false",
+        "exitCode": "",
+        "name": "workspace_integrity"
+      },
+      {
+        "required": "true",
+        "status": "PASSED",
+        "evidence": "Diff scope accepted: 2 changed lines",
+        "duration": "PT0.034459S",
+        "command": "git_diff",
+        "artifactReference": "",
+        "repairable": "false",
+        "exitCode": "",
+        "name": "diff-policy"
+      },
+      {
+        "required": "true",
+        "status": "PASSED",
+        "evidence": "BUILD SUCCESS",
+        "duration": "PT3.455852S",
+        "command": "compile_project",
+        "artifactReference": "",
+        "repairable": "true",
+        "exitCode": "0",
+        "name": "compile"
+      },
+      {
+        "required": "true",
+        "status": "PASSED",
+        "evidence": "tests=2, failures=0, errors=0, skipped=0",
+        "duration": "PT4.155771S",
+        "command": "run_tests",
+        "artifactReference": "",
+        "repairable": "true",
+        "exitCode": "0",
+        "name": "tests"
+      },
+      {
+        "required": "false",
+        "status": "PASSED",
+        "evidence": "BUILD SUCCESS",
+        "duration": "PT10.346347S",
+        "command": "static_analysis",
+        "artifactReference": "",
+        "repairable": "true",
+        "exitCode": "0",
+        "name": "static-analysis"
+      }
+    ],
+    "trace": [
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 1,
+        "type": "command.accepted",
+        "occurredAt": "2026-10-22T06:08:23.927366Z",
+        "attributes": {
+          "operation": "EXECUTE",
+          "correlationId": "turn-6055b9d8-43db-41c4-b2f8-a68def53ff92"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 2,
+        "type": "lease.acquired",
+        "occurredAt": "2026-10-22T06:08:23.992291Z",
+        "attributes": {
+          "epoch": "1",
+          "owner": "runtime-d7afa12c-bf37-4bce-8afe-e3c603710878",
+          "expiresAt": "2026-10-22T06:08:27.985204Z"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 3,
+        "type": "run.started",
+        "occurredAt": "2026-10-22T06:08:23.996458Z",
+        "attributes": {}
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 4,
+        "type": "plan.created",
+        "occurredAt": "2026-10-22T06:08:24.158552Z",
+        "attributes": {
+          "risk": "MEDIUM"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 5,
+        "type": "context.compacted",
+        "occurredAt": "2026-10-22T06:08:24.159984Z",
+        "attributes": {
+          "version": "1",
+          "tokens": "[REDACTED]",
+          "retained": "0"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 6,
+        "type": "action.started",
+        "occurredAt": "2026-10-22T06:08:24.186434Z",
+        "attributes": {
+          "actionId": "000001-979f35534a05",
+          "digest": "979f35534a054f0d55b361e8006cfe1e4897746f6d4d937e675544258620c93c"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 7,
+        "type": "tool.completed",
+        "occurredAt": "2026-10-22T06:08:24.194743Z",
+        "attributes": {
+          "policyRevision": "secure-default-v1",
+          "policyRuleId": "allow-read-only",
+          "tool": "create_patch",
+          "digest": "979f35534a054f0d55b361e8006cfe1e4897746f6d4d937e675544258620c93c",
+          "status": "SUCCESS"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 8,
+        "type": "tool.completed",
+        "occurredAt": "2026-10-22T06:08:24.202241Z",
+        "attributes": {
+          "policyRevision": "secure-default-v1",
+          "policyRuleId": "approve-workspace-write",
+          "tool": "apply_patch",
+          "digest": "492e415c74ef14c42fd883c17b2a8935cf37c1435329957bcc5c46c0e6a84c4a",
+          "status": "APPROVAL_REQUIRED"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 9,
+        "type": "lease.released",
+        "occurredAt": "2026-10-22T06:08:24.226434Z",
+        "attributes": {
+          "owner": "runtime-d7afa12c-bf37-4bce-8afe-e3c603710878",
+          "epoch": "1"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 10,
+        "type": "command.accepted",
+        "occurredAt": "2026-10-22T06:09:16.359142Z",
+        "attributes": {
+          "operation": "RESUME",
+          "correlationId": "b3e0c534-6190-43b2-a524-789952ac3747"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 11,
+        "type": "lease.acquired",
+        "occurredAt": "2026-10-22T06:09:16.395394Z",
+        "attributes": {
+          "epoch": "2",
+          "owner": "runtime-578dd040-fe44-49b0-8179-b2684441cb89",
+          "expiresAt": "2026-10-22T06:09:20.380869Z"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 12,
+        "type": "approval.consumed",
+        "occurredAt": "2026-10-22T06:09:16.399849Z",
+        "attributes": {
+          "actor": "demo-approver",
+          "scope": "ONCE",
+          "planDigest": "fb2a45a815d7a8ded9d3c4a6346c2fa5f51578ddaad9984308e3891e40d50535",
+          "digest": "492e415c74ef14c42fd883c17b2a8935cf37c1435329957bcc5c46c0e6a84c4a",
+          "reason": "已核对：仅修改类注释，保留本地 pom.xml 编辑与未跟踪文件。"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 13,
+        "type": "action.started",
+        "occurredAt": "2026-10-22T06:09:16.402662Z",
+        "attributes": {
+          "actionId": "000002-492e415c74ef",
+          "digest": "492e415c74ef14c42fd883c17b2a8935cf37c1435329957bcc5c46c0e6a84c4a"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 14,
+        "type": "tool.completed",
+        "occurredAt": "2026-10-22T06:09:16.416607Z",
+        "attributes": {
+          "policyRevision": "secure-default-v1",
+          "policyRuleId": "approve-workspace-write",
+          "tool": "apply_patch",
+          "digest": "492e415c74ef14c42fd883c17b2a8935cf37c1435329957bcc5c46c0e6a84c4a",
+          "status": "SUCCESS"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 15,
+        "type": "verification.completed",
+        "occurredAt": "2026-10-22T06:09:34.423616Z",
+        "attributes": {
+          "success": "true",
+          "risk": "LOW"
+        }
+      },
+      {
+        "runId": "run-96b0de1f-5e9e-4308-abb1-b67ecc800d41",
+        "sequence": 16,
+        "type": "run.completed",
+        "occurredAt": "2026-10-22T06:09:34.430294Z",
+        "attributes": {
+          "status": "SUCCEEDED",
+          "reason": "required checks passed"
+        }
+      }
+    ],
+    "taskMode": "CHANGE",
+    "artifact": null,
+    "groundingMetrics": {}
+  },
+  "checks": {
+    "succeeded": true,
+    "originalIndexUnchanged": true,
+    "headUnchanged": true,
+    "localPomEditPreserved": true,
+    "untrackedFilePreserved": true,
+    "originalDirectoryHasNoWorkspaceMarker": true,
+    "approvedCommentWrittenInPlace": true
+  },
+  "baselineProperties": "#LegacyPilot directory baseline\n#Thu Oct 22 14:09:34 CST 2026\nproject=project-996f3805-f600-491c-ae45-f74f815712f3\nrepository=/var/folders/6d/hy541pp94p1gc6ljx9hfzmgh0000gn/T/legacy-pilot-e2e-restart.ZRiP1U/work/repositories/directory-5635cd92d1b578a0621ca056873e84bd3b3c8fb9d3ebccd5fe142db94c69f598\nresult=/var/folders/6d/hy541pp94p1gc6ljx9hfzmgh0000gn/T/legacy-pilot-e2e-restart.ZRiP1U/work/repositories/directory-f70d178d89a1ecdbde1ee13fb84581407fb4b0a4ba3085b866a814fdaabaf472\nresultRevision=70a8f29a076eaa5f56afc35750ebdff947610603\nrevision=54a467b6356ac7c2d11fffe90ab1b8733e395e46\nroot=/private/var/folders/6d/hy541pp94p1gc6ljx9hfzmgh0000gn/T/legacypilot-directory-browser-9c7nuyg6/current-code\n",
+  "model": "deterministic E2E fixture model; real backend and Maven/Docker verification"
+}

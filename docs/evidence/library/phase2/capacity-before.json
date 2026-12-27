@@ -1,0 +1,54 @@
+{
+  "generatedAt" : 1792720123.910755000,
+  "dataset" : "capacity-200-documents-50-sections-v1",
+  "documents" : 200,
+  "currentChunks" : 10000,
+  "dataPreparation" : "All 200 files uploaded and parsed by the real child JVM; no directly seeded document/version/chunk rows",
+  "database" : "H2 file, pooled JDBC, WRITE_DELAY=0; real persistence and project transaction locks",
+  "measurement" : "Library.recall including project/version filtering, BM25, budget packing, snapshot commit and storage quota check; excludes source/model latency",
+  "hardware" : {
+    "os" : "Mac OS X",
+    "arch" : "aarch64",
+    "jvmMaxHeap" : 8589934592,
+    "processors" : 12
+  },
+  "preparationMillis" : 59404.9395,
+  "cold" : {
+    "maxMillis" : 778.138542,
+    "samples" : 1,
+    "timingsMillis" : [ 778.138542 ],
+    "minMillis" : 778.138542,
+    "p95Millis" : 778.138542
+  },
+  "warmup" : {
+    "maxMillis" : 485.721458,
+    "samples" : 10,
+    "timingsMillis" : [ 455.341709, 485.721458, 420.1855, 428.120834, 436.406542, 414.82875, 457.526875, 433.683625, 395.696, 413.257834 ],
+    "minMillis" : 395.696,
+    "p95Millis" : 485.721458
+  },
+  "warm" : {
+    "maxMillis" : 489.276417,
+    "samples" : 50,
+    "timingsMillis" : [ 409.66775, 436.458667, 415.809667, 425.389333, 440.593, 414.736375, 404.805083, 447.245625, 423.18975, 387.776833, 391.093208, 412.088125, 440.781458, 413.531667, 428.711, 429.854458, 407.281625, 408.33675, 420.116625, 401.336333, 415.700375, 417.248958, 409.13425, 419.38025, 421.567667, 409.305166, 401.174292, 407.229417, 489.276417, 415.522083, 402.9905, 413.032958, 416.461583, 403.144083, 407.138042, 407.469125, 438.669292, 395.881125, 404.500625, 409.943041, 403.05275, 406.425667, 412.505167, 435.447709, 409.971458, 409.381375, 422.586, 408.626334, 407.411292, 398.578208 ],
+    "minMillis" : 387.776833,
+    "p95Millis" : 440.781458
+  },
+  "restartRebuild" : {
+    "maxMillis" : 422.680375,
+    "samples" : 1,
+    "timingsMillis" : [ 422.680375 ],
+    "minMillis" : 422.680375,
+    "p95Millis" : 422.680375
+  },
+  "twoConcurrentImports" : {
+    "maxMillis" : 938.250292,
+    "samples" : 30,
+    "timingsMillis" : [ 419.531208, 431.20625, 406.445333, 906.264042, 445.381875, 410.913167, 908.780542, 432.163625, 422.346792, 911.276334, 409.705833, 417.801, 922.892791, 421.971583, 437.01175, 930.785791, 420.171083, 422.788167, 938.250292, 418.647375, 401.6065, 926.849292, 423.500041, 421.251375, 917.603584, 397.98375, 422.956, 413.454458, 412.056625, 430.125667 ],
+    "minMillis" : 397.98375,
+    "p95Millis" : 930.785791
+  },
+  "quotaChecks" : [ "201st document rejected", "10001st current chunk rejected without replacing ready version" ],
+  "targetWarmP95Millis" : 300,
+  "passed" : false
+}

@@ -50,7 +50,7 @@ class AgentPlannerTest {
             Path.of("."),
             new ProjectIndex(
                 ProjectIndex.CURRENT_SCHEMA_VERSION, "revision", List.of(), List.of(), List.of()),
-            new ContextRequest("转账", 100, 10, 1),
+            new ContextRequest("转账", 12_000, 10, 1),
             new RuntimeBudget(5, 1, 1_000, BigDecimal.ONE, Duration.ofMinutes(1)),
             "test-model");
 
@@ -148,7 +148,7 @@ class AgentPlannerTest {
             Path.of("."),
             new ProjectIndex(
                 ProjectIndex.CURRENT_SCHEMA_VERSION, "revision", List.of(), List.of(), List.of()),
-            new ContextRequest("性能", 100, 10, 1),
+            new ContextRequest("性能", 12_000, 10, 1),
             new RuntimeBudget(5, 1, 1_000, BigDecimal.ONE, Duration.ofMinutes(1)),
             "test-model");
 
@@ -229,7 +229,7 @@ class AgentPlannerTest {
         Path.of("."),
         new ProjectIndex(
             ProjectIndex.CURRENT_SCHEMA_VERSION, "revision", List.of(), List.of(), List.of()),
-        new ContextRequest("功能", 100, 10, 1),
+        new ContextRequest("功能", 12_000, 10, 1),
         new RuntimeBudget(5, 1, 1_000, BigDecimal.ONE, Duration.ofMinutes(1)),
         "test-model");
   }
@@ -242,7 +242,7 @@ class AgentPlannerTest {
         Path.of("."),
         new ProjectIndex(
             ProjectIndex.CURRENT_SCHEMA_VERSION, "revision", List.of(), List.of(), List.of()),
-        new ContextRequest(requirement, 100, 10, 1),
+        new ContextRequest(requirement, 12_000, 10, 1),
         new RuntimeBudget(5, 1, 1_000, BigDecimal.ONE, Duration.ofMinutes(1)),
         "test-model");
   }

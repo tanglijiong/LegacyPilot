@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-23",
+  "documents": [
+    {
+      "filename": "scanned-second.pdf",
+      "status": "FAILED",
+      "error": "PDF 以下页面无可抽取文本（可能为扫描页或空白页）：1；请提供文本版本，当前不支持 OCR，未发布不完整版本",
+      "currentVersionId": null,
+      "warnings": [],
+      "text": "",
+      "originalSha256": "0d8f6704217a22036a4139bcf82ea98051364d821fddba7fdb7ad3be7e14e091",
+      "downloadMatchesOriginal": true
+    },
+    {
+      "filename": "scanned-image.pdf",
+      "status": "FAILED",
+      "error": "PDF 以下页面无可抽取文本（可能为扫描页或空白页）：1；请提供文本版本，当前不支持 OCR，未发布不完整版本",
+      "currentVersionId": null,
+      "warnings": [],
+      "text": "",
+      "originalSha256": "156510104bc67044588c24385c63af7f0d5e10e1998c214c6e5ada30220b59d8",
+      "downloadMatchesOriginal": true
+    },
+    {
+      "filename": "rules.docx",
+      "status": "READY",
+      "error": "",
+      "currentVersionId": "lv-9fcafa9b-9543-495c-a45e-7e3f2d61e201",
+      "warnings": [
+        "Word 按正文段落及表格顺序抽取，表格首行一并保留；不生成 Word 页码。",
+        "页眉页脚、批注、图片和嵌入对象未纳入正文，请核对原件；未执行宏或外部链接。"
+      ],
+      "text": "# Word 段落 1\n转账需求：每日限额十万元。\n\n# Word 表格 1\n表格 1 行 1 | 字段 | 类型\n表格 1 行 2 | amount_cents | BIGINT 整数分\n\n# Word 段落 2\n表格后的接口 POST /api/transfers\n\n",
+      "originalSha256": "fa6da79d6fd710b0fe49c38c49a81cc43f7f1b4e00090042cdfba6e8a244b96e",
+      "downloadMatchesOriginal": true
+    },
+    {
+      "filename": "rules.pdf",
+      "status": "READY",
+      "error": "",
+      "currentVersionId": "lv-504fa37f-849a-4b0d-8736-5b7fd0b22015",
+      "warnings": [
+        "PDF 按页抽取并标注真实页号；双栏、表格的阅读顺序可能变化，请对照原件核对关键字段。",
+        "未执行 OCR、脚本或附件。含少量文字的扫描页仍可能缺少图像内容；可抽取文字不代表页面完整。"
+      ],
+      "text": "# PDF 第 1 页\nDaily limit: 100000 CNY\n\n# PDF 第 2 页\nRefund window: 7 days\n\n",
+      "originalSha256": "5d1f7a06bd13d5e06b59f547f3745feb152606b471016ae23d3af60d93aae4ac",
+      "downloadMatchesOriginal": true
+    },
+    {
+      "filename": "mixed.pdf",
+      "status": "FAILED",
+      "error": "PDF 以下页面无可抽取文本（可能为扫描页或空白页）：2；请提供文本版本，当前不支持 OCR，未发布不完整版本",
+      "currentVersionId": null,
+      "warnings": [],
+      "text": "",
+      "originalSha256": "cf786d431ae28008863e7a2d3dd9a9609df7f63942e1fb0a24cc88a3f7a09660",
+      "downloadMatchesOriginal": true
+    }
+  ],
+  "pdfUiDownloadEqual": true,
+  "selectionRaceRegression": {
+    "initialWrongVersionRequests": 2,
+    "cause": "Selected document changed while old version ID remained; version loader now checks document ownership.",
+    "afterRepairNewCrossDocumentErrors": 0,
+    "retested": "Selected existing DOCX, uploaded a new raster-only PDF with distinct content, waited for failure and version load."
+  }
+}

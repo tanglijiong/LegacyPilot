@@ -116,7 +116,7 @@ class AgentCrashRecoveryTest {
             temporary,
             new ProjectIndex(
                 ProjectIndex.CURRENT_SCHEMA_VERSION, "HEAD", List.of(), List.of(), List.of()),
-            new ContextRequest("safe change", 200, 10, 1),
+            new ContextRequest("safe change", 12_000, 10, 1),
             new RuntimeBudget(5, 2, 1_000, BigDecimal.ONE, Duration.ofMinutes(2)),
             "fake");
     var checkpoints = new FileCheckpointStore(temporary.resolve(runId + "/checkpoints"), mapper);

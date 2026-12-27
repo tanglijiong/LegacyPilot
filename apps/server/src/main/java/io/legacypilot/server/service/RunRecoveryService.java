@@ -136,6 +136,9 @@ public final class RunRecoveryService {
     if (run.status() == RunStatus.WAITING_FOR_APPROVAL || run.status() == RunStatus.NEEDS_REVIEW) {
       return FailureCategory.POLICY_BLOCK;
     }
+    if (checkpoint != null && checkpoint.observation().startsWith("NO_PROGRESS")) {
+      return FailureCategory.MODEL_FAILURE;
+    }
     var latestCommand =
         commands.findByRun(run.id().value()).stream().reduce((left, right) -> right);
     if (latestCommand.isPresent()

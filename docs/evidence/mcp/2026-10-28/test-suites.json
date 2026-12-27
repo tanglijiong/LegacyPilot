@@ -1,0 +1,714 @@
+[
+  {
+    "module": "modules/domain",
+    "name": "io.legacypilot.domain.project.ProjectIdTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/domain",
+    "name": "io.legacypilot.domain.architecture.DomainArchitectureTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/domain",
+    "name": "io.legacypilot.domain.library.LibraryRequestPolicyTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/domain",
+    "name": "io.legacypilot.domain.library.ProjectLibraryTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/domain",
+    "name": "io.legacypilot.domain.DomainModelTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/application",
+    "name": "io.legacypilot.application.LifecycleUseCasesTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/application",
+    "name": "io.legacypilot.application.ReadProjectSourceUseCaseTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/persistence",
+    "name": "io.legacypilot.persistence.JdbcConversationRepositoryTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/persistence",
+    "name": "io.legacypilot.persistence.JdbcProjectMemoryRepositoryTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/persistence",
+    "name": "io.legacypilot.persistence.JdbcRepositoriesTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/persistence",
+    "name": "io.legacypilot.persistence.JdbcProjectLibraryRepositoryTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/workspace",
+    "name": "io.legacypilot.workspace.GitCommandRunnerTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/workspace",
+    "name": "io.legacypilot.workspace.GitWorkspaceServiceTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/workspace",
+    "name": "io.legacypilot.workspace.GitSourceFileReaderTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/workspace",
+    "name": "io.legacypilot.workspace.DirectoryWorkspacesTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/java-analyzer",
+    "name": "io.legacypilot.analysis.java.JavaProjectIndexerTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/context-engine",
+    "name": "io.legacypilot.context.InputBudgetTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/context-engine",
+    "name": "io.legacypilot.context.RetrievalAndContextTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/context-engine",
+    "name": "io.legacypilot.context.DocumentRetrieverTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/context-engine",
+    "name": "io.legacypilot.context.ContextCompactorTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/context-engine",
+    "name": "io.legacypilot.context.MemorySelectorTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/context-engine",
+    "name": "io.legacypilot.context.VectorRetrievalTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/tool-spi",
+    "name": "io.legacypilot.tool.spi.ToolExecutorTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/tool-spi",
+    "name": "io.legacypilot.tool.spi.JsonSchemaValidatorTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/tool-spi",
+    "name": "io.legacypilot.tool.spi.PolicyDslTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/sandbox-docker",
+    "name": "io.legacypilot.sandbox.DockerSandboxIntegrationTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2
+  },
+  {
+    "module": "modules/sandbox-docker",
+    "name": "io.legacypilot.sandbox.DockerSandboxTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/tool-filesystem",
+    "name": "io.legacypilot.tool.filesystem.FilesystemToolsTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/tool-git",
+    "name": "io.legacypilot.tool.git.GitDiffToolTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/tool-maven",
+    "name": "io.legacypilot.tool.maven.MavenToolTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/model-spi",
+    "name": "io.legacypilot.model.ModelGatewayTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/model-spi",
+    "name": "io.legacypilot.model.RoutingModelGatewayTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/model-spring-ai",
+    "name": "io.legacypilot.model.springai.LocalHttpRawModelClientTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/model-spring-ai",
+    "name": "io.legacypilot.model.springai.UnixSocketRawModelClientTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/model-spring-ai",
+    "name": "io.legacypilot.model.springai.SpringAiRawModelClientTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/durable-state",
+    "name": "io.legacypilot.state.VersionedJsonFileTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/observability",
+    "name": "io.legacypilot.observability.ObservabilityTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/verification",
+    "name": "io.legacypilot.verification.VerificationPipelineTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.ProgressHistoryTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.AgentCrashRecoveryTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.AgentPlannerTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.CapabilityServiceTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.DurableRecoveryTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.ProjectLibraryRuntimeTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/agent-runtime",
+    "name": "io.legacypilot.runtime.AgentRuntimeTest",
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/java-project-mcp",
+    "name": "io.legacypilot.mcp.McpProtocolTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/java-project-mcp",
+    "name": "io.legacypilot.mcp.McpServerTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/java-project-mcp",
+    "name": "io.legacypilot.mcp.ConnectedProjectToolsTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/java-project-mcp",
+    "name": "io.legacypilot.mcp.McpProjectClientDeadlineTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.EvalHarnessTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.DailyLimitAgentE2ETest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.CodexEvalTaskExecutorTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.ResumableEvalRunnerTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.ProjectMemoryRecallTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.LocalHttpModelAdapterTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.MavenFixtureVerifierTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.AirGappedContainerModelAdapterTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "modules/eval-harness",
+    "name": "io.legacypilot.eval.EvalComparisonTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.ConversationApiTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.RunRecoveryServiceTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ChangeReviewServiceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ProjectLibraryRecallTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ConversationModelTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.ProjectMcpApiTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.PostgresLifecycleApiTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.security.OidcSecurityConfigurationTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.api.AgentRuntimeControllerTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.LifecycleApiTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.LibraryConversationApiTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.api.RunExecutionControllerTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.RunEventFeedTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.security.SecurityConfigurationTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.RunEventStreamServiceTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ChangeApplicationServiceTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.ProjectMemoryApiTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.ProjectLibraryApiTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.library.DocumentParserWorkerTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.ProjectLibraryReadApiTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ProjectLibraryServiceTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ProjectLibraryStorageQuotaTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.RunExecutionServiceTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.security.DemoAccessServiceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.RunExecutionDispatcherTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.api.CapabilityControllerTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.service.ProjectLibraryCapacityTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.api.ApiExceptionHandlerTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/server",
+    "name": "io.legacypilot.server.demo.DemoModeIntegrationTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "apps/cli",
+    "name": "io.legacypilot.cli.CliCommandsTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "samples/banking-demo",
+    "name": "io.legacypilot.samples.banking.TransferServiceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+]

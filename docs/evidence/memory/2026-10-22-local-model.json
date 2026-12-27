@@ -1,0 +1,760 @@
+{
+  "date": "2026-10-22",
+  "model": "hf.co/bartowski/deepseek-coder-v2-lite-instruct-gguf:q4_k_m",
+  "projectId": "project-2e4aa7ec-5b04-4717-94a0-5024d6510796",
+  "turns": [
+    {
+      "id": "turn-496b4a2f-a5d4-4420-95ee-0ac2ad11d62d",
+      "conversationId": "conversation-2d46bc5d-da98-460b-9568-9c2c42440587",
+      "input": "只根据我们已确认的项目约定回答：青柠约定是什么？没有记录请说不知道。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "不知道",
+        "reason": "The user is asking about a specific project convention, the '青柠约定'. This is a user-defined project rule or guideline.",
+        "evidence": [],
+        "metrics": {
+          "memoryMillis": "14",
+          "costUsd": "0",
+          "tokens": "856",
+          "durationMillis": "2916",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "memoryCount": "0",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-fde5f0c8-90da-4dcb-b68d-b5162e249fd4",
+      "conversationId": "conversation-f2f5061a-0fe8-49df-91fc-a223689f3317",
+      "input": "记住：青柠约定是修改代码前解释必要性，修改后运行相关测试。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "已保存项目记忆：青柠约定是修改代码前解释必要性，修改后运行相关测试。\n对有项目读取权限的成员可见，可在“项目记忆”中编辑或删除。",
+        "reason": "明确的项目记忆操作",
+        "evidence": [],
+        "metrics": {
+          "tokens": "0",
+          "costUsd": "0",
+          "modelCalls": "0",
+          "durationMillis": "10",
+          "transientRetries": "0"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-ef59fe65-6b19-45f7-958e-5c0607c62991",
+      "conversationId": "conversation-a0b846ed-c9db-4ac1-be48-5e7fe7bda248",
+      "input": "只根据我们已确认的项目约定回答：青柠约定是什么？没有记录请说不知道。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "青柠约定是修改代码前解释必要性，修改后运行相关测试。",
+        "reason": "The user is asking about a specific project convention, the '青柠约定'. This is a user-defined project rule or guideline.",
+        "evidence": [],
+        "metrics": {
+          "memoryMillis": "18",
+          "costUsd": "0",
+          "tokens": "1052",
+          "durationMillis": "2325",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "memoryCount": "1",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-f0664b63-6104-45e8-a15e-d28bdd7303e6",
+      "conversationId": "conversation-11139bb5-c550-4728-b858-fad7e85992a8",
+      "input": "TransferService 类做什么？请读取固定版本源码并提供证据。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "PROJECT_QA",
+        "taskMode": "",
+        "answer": "TransferService 类是用于处理银行账户之间的转账服务。它包含两个主要方法：transfer 和 history。transfer 方法用于创建一个新的转账记录并保存，history 方法用于查询指定账户在指定时间范围内的转账历史记录。该类通过依赖注入的方式接收 TransferRepository、AccountRepository、CustomerRepository 和 Clock 对象，并在构造函数中进行初始化。",
+        "reason": "The user is asking about the functionality of a specific class, TransferService, and requests source code evidence.",
+        "evidence": [
+          {
+            "id": "source-1",
+            "path": "src/main/java/io/legacypilot/samples/banking/TransferService.java",
+            "symbol": "io.legacypilot.samples.banking",
+            "startLine": 1,
+            "endLine": 40,
+            "excerpt": "package io.legacypilot.samples.banking;\n\nimport java.math.BigDecimal;\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.util.Objects;\nimport java.util.UUID;\nimport org.springframework.stereotype.Service;\n\n/** Baseline transfer service. Daily limit enforcement is intentionally absent. */\n@Service\npublic final class TransferService {\n  private final TransferRepository repository;\n  private final AccountRepository accounts;\n  private final CustomerRepository customers;\n  private final Clock clock;\n\n  public TransferService(\n      TransferRepository repository,\n      AccountRepository accounts,\n      CustomerRepository customers,\n      Clock clock) {\n    this.repository = Objects.requireNonNull(repository);\n    this.accounts = Objects.requireNonNull(accounts);\n    this.customers = Objects.requireNonNull(customers);\n    this.clock = Objects.requireNonNull(clock);\n  }\n\n  public TransferRecord transfer(String accountId, BigDecimal amount) {\n    var transfer =\n        new TransferRecord(UUID.randomUUID().toString(), accountId, amount, clock.instant());\n    repository.save(transfer);\n    return transfer;\n  }\n\n  public java.util.List<TransferRecord> history(\n      String accountId, Instant fromInclusive, Instant toExclusive) {\n    return repository.findByAccountIdAndOccurredAtBetween(accountId, fromInclusive, toExclusive);\n  }\n}",
+            "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+            "excerptSha256": "887bc3abc72f1e8dc4a315befe6434e09f50abc6bd80d56808b82f75bdb4bf4b"
+          },
+          {
+            "id": "source-2",
+            "path": "src/test/java/io/legacypilot/samples/banking/TransferServiceTest.java",
+            "symbol": "io.legacypilot.samples.banking",
+            "startLine": 1,
+            "endLine": 60,
+            "excerpt": "package io.legacypilot.samples.banking;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertSame;\n\nimport java.math.BigDecimal;\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneOffset;\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.junit.jupiter.api.Test;\n\nclass TransferServiceTest {\n  private static final Instant NOW = Instant.parse(\"2026-08-27T10:00:00Z\");\n\n  @Test\n  void persistsTransferAndReturnsHistory() {\n    var repository = new MemoryTransferRepository();\n    AccountRepository accounts =\n        new AccountRepository() {\n          @Override\n          public java.util.Optional<Account> findById(String accountId) {\n            return java.util.Optional.empty();\n          }\n\n          @Override\n          public void save(Account account) {}\n        };\n    CustomerRepository customers = customerId -> java.util.Optional.empty();\n    var service =\n        new TransferService(repository, accounts, customers, Clock.fixed(NOW, ZoneOffset.UTC));\n\n    var created = service.transfer(\"account-1\", new BigDecimal(\"125.50\"));\n\n    assertEquals(\"account-1\", created.accountId());\n    assertEquals(NOW, created.occurredAt());\n    assertSame(created, repository.transfers.getFirst());\n    assertEquals(\n        List.of(created), service.history(\"account-1\", NOW.minusSeconds(1), NOW.plusSeconds(1)));\n  }\n\n  private static final class MemoryTransferRepository implements TransferRepository {\n    private final List<TransferRecord> transfers = new ArrayList<>();\n\n    @Override\n    public void save(TransferRecord transfer) {\n      transfers.add(transfer);\n    }\n\n    @Override\n    public List<TransferRecord> findByAccountIdAndOccurredAtBetween(\n        String accountId, Instant fromInclusive, Instant toExclusive) {\n      return transfers.stream()\n          .filter(value -> value.accountId().equals(accountId))\n          .filter(value -> !value.occurredAt().isBefore(fromInclusive))\n          .filter(value -> value.occurredAt().isBefore(toExclusive))\n          .toList();\n    }\n  }",
+            "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+            "excerptSha256": "873c1c4f81eceebf2cfc2346e189770a24b4484ae01cd3428a72f7d5e7769a7c"
+          },
+          {
+            "id": "source-3",
+            "path": "src/test/java/io/legacypilot/samples/banking/TransferServiceTest.java",
+            "symbol": "io.legacypilot.samples.banking.TransferServiceTest",
+            "startLine": 61,
+            "endLine": 61,
+            "excerpt": "}",
+            "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+            "excerptSha256": "d10b36aa74a59bcf4a88185837f658afaf3646eff2bb16c3928d0e9335e945d2"
+          },
+          {
+            "id": "source-4",
+            "path": "retrieval-baseline.md",
+            "symbol": "retrieval-baseline.md",
+            "startLine": 1,
+            "endLine": 13,
+            "excerpt": "# Banking Demo Retrieval Baseline\n\n固定索引：`banking-fixture-v2`\n查询：`daily transfer limits`\n相关符号：`io.legacypilot.samples.banking.TransferService`\nK：10\n\n| Retriever | Recall@10 最低门槛 |\n| --- | ---: |\n| Lucene BM25 | 1.0 |\n| Exact + BM25 + disabled Vector Hybrid | 1.0 |\n\n该基线由 `RetrievalAndContextTest` 在构建中重新计算。Vector 默认关闭，确保基线不依赖外部 Embedding 服务。",
+            "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+            "excerptSha256": "2edea980c187f55d1189e10902dd2b24a77f8f8f9d43c11f6aebe7d49d04402f"
+          },
+          {
+            "id": "source-5",
+            "path": "src/main/java/io/legacypilot/samples/banking/TransferController.java",
+            "symbol": "io.legacypilot.samples.banking",
+            "startLine": 1,
+            "endLine": 39,
+            "excerpt": "package io.legacypilot.samples.banking;\n\nimport java.math.BigDecimal;\nimport java.time.Instant;\nimport java.util.List;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n/** HTTP entrypoint for account transfers. */\n@RestController\n@RequestMapping(\"/accounts/{accountId}/transfers\")\npublic final class TransferController {\n  private final TransferService service;\n\n  public TransferController(TransferService service) {\n    this.service = service;\n  }\n\n  @PostMapping\n  public TransferRecord transfer(\n      @PathVariable String accountId, @RequestBody TransferRequest request) {\n    return service.transfer(accountId, request.amount());\n  }\n\n  TransferRecord transfer(String accountId, BigDecimal amount) {\n    return service.transfer(accountId, amount);\n  }\n\n  @GetMapping\n  public List<TransferRecord> history(@PathVariable String accountId, Instant from, Instant to) {\n    return service.history(accountId, from, to);\n  }\n\n  public record TransferRequest(BigDecimal amount) {}\n}",
+            "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+            "excerptSha256": "85f6535443132b9f758a1a12bbcbb4264b24407f32b6e8f43125e18a64d9d542"
+          }
+        ],
+        "metrics": {
+          "memoryMillis": "6",
+          "costUsd": "0",
+          "tokens": "3477",
+          "durationMillis": "6277",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "memoryCount": "1",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-9a466c5a-f95e-4d5e-b6e5-a576ea636f59",
+      "conversationId": "conversation-9db6a00f-1b3f-482e-88d4-43a249b92693",
+      "input": "请只修改 src/main/java/io/legacypilot/samples/banking/TransferService.java 第10行 JavaDoc，将中文类说明替换为“转账服务：执行账户间转账。”。先读取这个文件确认行号；仅修改这一行注释，不改变任何方法、注解或业务逻辑。执行后完成项目验证。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "TASK",
+        "taskMode": "CHANGE",
+        "answer": "任务状态：PLANNING",
+        "reason": "User requested specific line modification in JavaDoc comment for project-2e4aa7ec-5b04-4717-94a0-5024d6510796.",
+        "evidence": [],
+        "metrics": {
+          "durationMillis": "2400",
+          "taskContext": "\n当前用户请求（优先）：\n请只修改 src/main/java/io/legacypilot/samples/banking/TransferService.java 第10行 JavaDoc，将中文类说明替换为“转账服务：执行账户间转账。”。先读取这个文件确认行号；仅修改这一行注释，不改变任何方法、注解或业务逻辑。执行后完成项目验证。",
+          "transientRetries": "0",
+          "memoryCount": "1",
+          "tokens": "756",
+          "modelCalls": "1",
+          "resolvedRequirement": "src/main/java/io/legacypilot/samples/banking/TransferService.java:10: Modify JavaDoc comment to replace Chinese class description with '转账服务：执行账户间转账。'",
+          "memoryStatus": "AVAILABLE",
+          "costUsd": "0",
+          "memoryMillis": "4"
+        }
+      },
+      "error": "",
+      "runId": "run-c9ae94ec-4020-4c0a-8f66-6479ae240093"
+    },
+    {
+      "id": "turn-3b3eefc3-0196-4678-8170-8891e1d3450e",
+      "conversationId": "conversation-0e2b628e-a5bc-4a21-a326-485735c40884",
+      "input": "请执行一个最小注释修改。文件 src/main/java/io/legacypilot/samples/banking/TransferService.java 的第10行目前是 /** Baseline transfer service. Daily limit enforcement is intentionally absent. */。使用 create_patch 创建范围补丁：path 为上述完整路径，startLine=10，endLine=10，replacement=\"/** Transfer service for account transfers. */\"。只替换这一行 JavaDoc，不修改注解或业务逻辑。创建补丁后按现有审批流程申请 apply_patch，再完成验证；不要反复读取同一个文件。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "TASK",
+        "taskMode": "CHANGE",
+        "answer": "任务状态：PLANNING",
+        "reason": "用户请求执行一个最小注释修改，替换文件 src/main/java/io/legacypilot/samples/banking/TransferService.java 的第10行 JavaDoc 为 /** Transfer service for account transfers. */。",
+        "evidence": [],
+        "metrics": {
+          "durationMillis": "2564",
+          "taskContext": "\n当前用户请求（优先）：\n请执行一个最小注释修改。文件 src/main/java/io/legacypilot/samples/banking/TransferService.java 的第10行目前是 /** Baseline transfer service. Daily limit enforcement is intentionally absent. */。使用 create_patch 创建范围补丁：path 为上述完整路径，startLine=10，endLine=10，replacement=\"/** Transfer service for account transfers. */\"。只替换这一行 JavaDoc，不修改注解或业务逻辑。创建补丁后按现有审批流程申请 apply_patch，再完成验证；不要反复读取同一个文件。",
+          "transientRetries": "0",
+          "memoryCount": "2",
+          "tokens": "815",
+          "modelCalls": "1",
+          "resolvedRequirement": "path=src/main/java/io/legacypilot/samples/banking/TransferService.java,startLine=10,endLine=10,replacement=/** Transfer service for account transfers. */",
+          "memoryStatus": "AVAILABLE",
+          "costUsd": "0",
+          "memoryMillis": "2"
+        }
+      },
+      "error": "",
+      "runId": "run-4290eb57-6524-48f1-8ccd-b701fac57c9b"
+    },
+    {
+      "id": "turn-19a95739-9e24-40d5-a713-0a51f5e5f0a1",
+      "conversationId": "conversation-0e2b628e-a5bc-4a21-a326-485735c40884",
+      "input": "谢谢，青柠约定现在仍然有效吗？",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "青柠约定仍然有效。请按照现有审批流程申请补丁，并在补丁创建后运行相关测试以验证修改。",
+        "reason": "用户表达感谢，询问约定的有效性。",
+        "evidence": [],
+        "metrics": {
+          "memoryMillis": "3",
+          "costUsd": "0",
+          "tokens": "1524",
+          "durationMillis": "2986",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "memoryCount": "1",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-ef2696f4-cd5c-415e-9341-02e8426f2fb5",
+      "conversationId": "conversation-0e742b7f-1e63-459a-9483-2794f15594cd",
+      "input": "我们已经验证过哪些注释修改步骤？",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "PROJECT_QA",
+        "taskMode": "",
+        "answer": "没有找到足够的相关源码。请提供文件路径、类名或更多线索。",
+        "reason": "The user is asking about the specific steps of annotation modification that have been validated.",
+        "evidence": [],
+        "metrics": {
+          "tokens": "605",
+          "costUsd": "0",
+          "modelCalls": "1",
+          "durationMillis": "1860",
+          "transientRetries": "0"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-7bfd6aaa-5e13-408e-8245-cfa31861bd9e",
+      "conversationId": "conversation-802d423f-f78c-4f06-a716-3c301b394207",
+      "input": "我们决定：项目记忆优先使用现有数据库，自动提取仅产生待确认候选。这是一条项目设计决策，请解释其好处。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "使用现有数据库进行项目记忆优先，可以确保项目的历史数据和上下文得到充分利用，从而提高决策的准确性和一致性。自动提取待确认候选可以减少人工干预，提高效率，同时保留人工审核的机制，确保数据的准确性和可靠性。这种方法在项目设计和执行中，能够平衡自动化与人工审核的优势，是一种合理的设计决策。",
+        "reason": "项目设计决策：项目记忆优先使用现有数据库，自动提取仅产生待确认候选。这一决策旨在充分利用现有资源，减少重复工作，提高效率。通过优先使用现有数据库，可以减少数据冗余，确保数据的一致性和完整性。自动提取待确认候选则可以在不增加过多工作量的情况下，快速生成可能的解决方案，为后续确认和优化提供基础。",
+        "evidence": [],
+        "metrics": {
+          "memoryMillis": "3",
+          "costUsd": "0",
+          "tokens": "1114",
+          "durationMillis": "3777",
+          "transientRetries": "0",
+          "modelCalls": "2",
+          "memoryCount": "1",
+          "memoryStatus": "AVAILABLE"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-029eb309-f5f6-4806-a10a-dc5933053d1b",
+      "conversationId": "conversation-a0f2c5b7-9b7d-4bd3-b28e-8ae4a5b3bc81",
+      "input": "我们已经验证过哪些注释修改步骤？",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "CHAT",
+        "taskMode": "",
+        "answer": "我们已经验证过仅修改TransferService类注释后运行项目验证。青柠约定是修改代码前解释必要性，修改后运行相关测试，并说明验证结果。",
+        "reason": "询问已确认的项目约定或历史经验",
+        "evidence": [],
+        "metrics": {
+          "durationMillis": "1509",
+          "tokens": "641",
+          "costUsd": "0",
+          "memoryMillis": "14",
+          "memoryStatus": "AVAILABLE",
+          "memoryCount": "2",
+          "transientRetries": "0",
+          "modelCalls": "1"
+        }
+      },
+      "error": "",
+      "runId": null
+    },
+    {
+      "id": "turn-e59504d2-0cda-4fb2-a400-646b8edabe72",
+      "conversationId": "conversation-cd9e8de9-c698-45a9-9abd-65aa4bbdf133",
+      "input": "青柠约定是什么？没有记录请说不知道。",
+      "status": "COMPLETED",
+      "result": {
+        "kind": "PROJECT_QA",
+        "taskMode": "",
+        "answer": "没有找到足够的相关源码。请提供文件路径、类名或更多线索。",
+        "reason": "The user is asking about a specific project convention, likely related to '青柠约定'. This is a historical question about the project's rules or agreements.",
+        "evidence": [],
+        "metrics": {
+          "modelCalls": "1",
+          "costUsd": "0",
+          "tokens": "640",
+          "transientRetries": "0",
+          "durationMillis": "2527"
+        }
+      },
+      "error": "",
+      "runId": null
+    }
+  ],
+  "baselineUnknown": true,
+  "recallCorrect": true,
+  "sourceMemory": {
+    "id": "memory-1b0f3633-81d6-478a-9dc6-be081b009430",
+    "verification": "SOURCE_BOUND",
+    "sources": [
+      {
+        "turnId": "turn-f0664b63-6104-45e8-a15e-d28bdd7303e6",
+        "runId": null,
+        "evidenceId": "source-1",
+        "path": "src/main/java/io/legacypilot/samples/banking/TransferService.java",
+        "startLine": 1,
+        "endLine": 40,
+        "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+        "sha256": "887bc3abc72f1e8dc4a315befe6434e09f50abc6bd80d56808b82f75bdb4bf4b"
+      }
+    ]
+  },
+  "initialStoppedRun": {
+    "id": "run-c9ae94ec-4020-4c0a-8f66-6479ae240093",
+    "taskId": "task-5681ad9f-b9f1-4174-81c7-9fea6d256c6f",
+    "status": "FAILED",
+    "version": 5,
+    "workspaceId": "run-c9ae94ec-4020-4c0a-8f66-6479ae240093",
+    "terminalReason": "FAILED",
+    "createdAt": "2026-10-21T16:40:48.525702Z",
+    "updatedAt": "2026-10-21T16:41:07.887539Z",
+    "history": [
+      {
+        "sequence": 1,
+        "from": "CREATED",
+        "to": "PREPARING_WORKSPACE",
+        "occurredAt": "2026-10-21T16:40:48.527725Z",
+        "reason": "run started"
+      },
+      {
+        "sequence": 2,
+        "from": "PREPARING_WORKSPACE",
+        "to": "WORKSPACE_READY",
+        "occurredAt": "2026-10-21T16:40:48.548988Z",
+        "reason": "workspace prepared"
+      },
+      {
+        "sequence": 3,
+        "from": "WORKSPACE_READY",
+        "to": "QUEUED",
+        "occurredAt": "2026-10-21T16:40:48.552072Z",
+        "reason": "execution command accepted"
+      },
+      {
+        "sequence": 4,
+        "from": "QUEUED",
+        "to": "PLANNING",
+        "occurredAt": "2026-10-21T16:40:48.618647Z",
+        "reason": "agent execution started"
+      },
+      {
+        "sequence": 5,
+        "from": "PLANNING",
+        "to": "FAILED",
+        "occurredAt": "2026-10-21T16:41:07.887539Z",
+        "reason": "FAILED"
+      }
+    ]
+  },
+  "finalTaskTurn": "turn-3b3eefc3-0196-4678-8170-8891e1d3450e",
+  "finalConversation": "conversation-0e2b628e-a5bc-4a21-a326-485735c40884",
+  "runBeforeApproval": {
+    "id": "run-4290eb57-6524-48f1-8ccd-b701fac57c9b",
+    "taskId": "task-c693f904-176f-46c7-b1a0-417ced186e70",
+    "status": "WAITING_FOR_APPROVAL",
+    "version": 5,
+    "workspaceId": "run-4290eb57-6524-48f1-8ccd-b701fac57c9b",
+    "terminalReason": null,
+    "createdAt": "2026-10-21T16:42:09.759571Z",
+    "updatedAt": "2026-10-21T16:42:22.895479Z",
+    "history": [
+      {
+        "sequence": 1,
+        "from": "CREATED",
+        "to": "PREPARING_WORKSPACE",
+        "occurredAt": "2026-10-21T16:42:09.759847Z",
+        "reason": "run started"
+      },
+      {
+        "sequence": 2,
+        "from": "PREPARING_WORKSPACE",
+        "to": "WORKSPACE_READY",
+        "occurredAt": "2026-10-21T16:42:09.784181Z",
+        "reason": "workspace prepared"
+      },
+      {
+        "sequence": 3,
+        "from": "WORKSPACE_READY",
+        "to": "QUEUED",
+        "occurredAt": "2026-10-21T16:42:09.786913Z",
+        "reason": "execution command accepted"
+      },
+      {
+        "sequence": 4,
+        "from": "QUEUED",
+        "to": "PLANNING",
+        "occurredAt": "2026-10-21T16:42:09.823135Z",
+        "reason": "agent execution started"
+      },
+      {
+        "sequence": 5,
+        "from": "PLANNING",
+        "to": "WAITING_FOR_APPROVAL",
+        "occurredAt": "2026-10-21T16:42:22.895479Z",
+        "reason": "approval required"
+      }
+    ]
+  },
+  "approvalChatPreservedVersion": true,
+  "snapshotUnchanged": true,
+  "snapshot": {
+    "turnId": "turn-3b3eefc3-0196-4678-8170-8891e1d3450e",
+    "projectId": "project-2e4aa7ec-5b04-4717-94a0-5024d6510796",
+    "status": "AVAILABLE",
+    "items": [
+      {
+        "id": "memory-1b0f3633-81d6-478a-9dc6-be081b009430",
+        "version": 1,
+        "kind": "SOURCE_FACT",
+        "content": "TransferService 的说明和定义位于 src/main/java/io/legacypilot/samples/banking/TransferService.java",
+        "conditions": "",
+        "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+        "sources": [
+          {
+            "turnId": "turn-f0664b63-6104-45e8-a15e-d28bdd7303e6",
+            "runId": null,
+            "evidenceId": "source-1",
+            "path": "src/main/java/io/legacypilot/samples/banking/TransferService.java",
+            "startLine": 1,
+            "endLine": 40,
+            "revision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+            "sha256": "887bc3abc72f1e8dc4a315befe6434e09f50abc6bd80d56808b82f75bdb4bf4b"
+          }
+        ]
+      },
+      {
+        "id": "memory-a972ee16-b1db-4189-8899-6f3c7fdcb47a",
+        "version": 1,
+        "kind": "PROJECT_RULE",
+        "content": "青柠约定是修改代码前解释必要性，修改后运行相关测试。",
+        "conditions": "",
+        "revision": "",
+        "sources": [
+          {
+            "turnId": "turn-fde5f0c8-90da-4dcb-b68d-b5162e249fd4",
+            "runId": null,
+            "evidenceId": null,
+            "path": null,
+            "startLine": 0,
+            "endLine": 0,
+            "revision": null,
+            "sha256": null
+          }
+        ]
+      }
+    ],
+    "reason": "词法检索；最多8条/1183估算token；版本、有效期和预算过滤已应用",
+    "createdAt": "2026-10-21T16:42:09.755870Z"
+  },
+  "updatedMemoryVersion": 2,
+  "reviewSummary": {
+    "planDigest": null,
+    "actionDigest": null,
+    "diff": [
+      {
+        "path": "src/main/java/io/legacypilot/samples/banking/TransferService.java",
+        "status": "MODIFIED",
+        "additions": 1,
+        "deletions": 1,
+        "truncated": false,
+        "lines": [
+          {
+            "oldLine": 7,
+            "newLine": 7,
+            "kind": "CONTEXT",
+            "text": "import java.util.UUID;"
+          },
+          {
+            "oldLine": 8,
+            "newLine": 8,
+            "kind": "CONTEXT",
+            "text": "import org.springframework.stereotype.Service;"
+          },
+          {
+            "oldLine": 9,
+            "newLine": 9,
+            "kind": "CONTEXT",
+            "text": ""
+          },
+          {
+            "oldLine": 10,
+            "newLine": null,
+            "kind": "DELETE",
+            "text": "/** Baseline transfer service. Daily limit enforcement is intentionally absent. */"
+          },
+          {
+            "oldLine": null,
+            "newLine": 10,
+            "kind": "ADD",
+            "text": "/** Transfer service for account transfers. */"
+          },
+          {
+            "oldLine": 11,
+            "newLine": 11,
+            "kind": "CONTEXT",
+            "text": "@Service"
+          },
+          {
+            "oldLine": 12,
+            "newLine": 12,
+            "kind": "CONTEXT",
+            "text": "public final class TransferService {"
+          },
+          {
+            "oldLine": 13,
+            "newLine": 13,
+            "kind": "CONTEXT",
+            "text": "  private final TransferRepository repository;"
+          }
+        ],
+        "error": ""
+      }
+    ],
+    "policy": null
+  },
+  "runAfterApproval": {
+    "id": "run-4290eb57-6524-48f1-8ccd-b701fac57c9b",
+    "taskId": "task-c693f904-176f-46c7-b1a0-417ced186e70",
+    "status": "SUCCEEDED",
+    "version": 9,
+    "workspaceId": "run-4290eb57-6524-48f1-8ccd-b701fac57c9b",
+    "terminalReason": "all required checks passed",
+    "createdAt": "2026-10-21T16:42:09.759571Z",
+    "updatedAt": "2026-10-21T16:43:53.070330Z",
+    "history": [
+      {
+        "sequence": 1,
+        "from": "CREATED",
+        "to": "PREPARING_WORKSPACE",
+        "occurredAt": "2026-10-21T16:42:09.759847Z",
+        "reason": "run started"
+      },
+      {
+        "sequence": 2,
+        "from": "PREPARING_WORKSPACE",
+        "to": "WORKSPACE_READY",
+        "occurredAt": "2026-10-21T16:42:09.784181Z",
+        "reason": "workspace prepared"
+      },
+      {
+        "sequence": 3,
+        "from": "WORKSPACE_READY",
+        "to": "QUEUED",
+        "occurredAt": "2026-10-21T16:42:09.786913Z",
+        "reason": "execution command accepted"
+      },
+      {
+        "sequence": 4,
+        "from": "QUEUED",
+        "to": "PLANNING",
+        "occurredAt": "2026-10-21T16:42:09.823135Z",
+        "reason": "agent execution started"
+      },
+      {
+        "sequence": 5,
+        "from": "PLANNING",
+        "to": "WAITING_FOR_APPROVAL",
+        "occurredAt": "2026-10-21T16:42:22.895479Z",
+        "reason": "approval required"
+      },
+      {
+        "sequence": 6,
+        "from": "WAITING_FOR_APPROVAL",
+        "to": "WAITING_FOR_APPROVAL",
+        "occurredAt": "2026-10-21T16:43:18.782064Z",
+        "reason": "approved by demo-approver"
+      },
+      {
+        "sequence": 7,
+        "from": "WAITING_FOR_APPROVAL",
+        "to": "EXECUTING",
+        "occurredAt": "2026-10-21T16:43:36.845967Z",
+        "reason": "agent execution resumed"
+      },
+      {
+        "sequence": 8,
+        "from": "EXECUTING",
+        "to": "VERIFYING",
+        "occurredAt": "2026-10-21T16:43:53.069144Z",
+        "reason": "verification completed"
+      },
+      {
+        "sequence": 9,
+        "from": "VERIFYING",
+        "to": "SUCCEEDED",
+        "occurredAt": "2026-10-21T16:43:53.070330Z",
+        "reason": "all required checks passed"
+      }
+    ]
+  },
+  "finalReport": {
+    "summary": "required checks passed",
+    "status": "SUCCEEDED",
+    "modelTokens": 6038,
+    "duration": "PT1M43.234688S",
+    "verification": [
+      {
+        "repairable": "false",
+        "command": "",
+        "artifactReference": "",
+        "status": "PASSED",
+        "evidence": "All paths remain inside workspace",
+        "duration": "PT0.001668S",
+        "required": "true",
+        "name": "workspace_integrity",
+        "exitCode": ""
+      },
+      {
+        "repairable": "false",
+        "command": "git_diff",
+        "artifactReference": "",
+        "status": "PASSED",
+        "evidence": "Diff scope accepted: 2 changed lines",
+        "duration": "PT0.037192S",
+        "required": "true",
+        "name": "diff-policy",
+        "exitCode": ""
+      },
+      {
+        "repairable": "true",
+        "command": "compile_project",
+        "artifactReference": "",
+        "status": "PASSED",
+        "evidence": "BUILD SUCCESS",
+        "duration": "PT3.38842S",
+        "required": "true",
+        "name": "compile",
+        "exitCode": "0"
+      },
+      {
+        "repairable": "true",
+        "command": "run_tests",
+        "artifactReference": "",
+        "status": "PASSED",
+        "evidence": "tests=2, failures=0, errors=0, skipped=0",
+        "duration": "PT3.770466S",
+        "required": "true",
+        "name": "tests",
+        "exitCode": "0"
+      },
+      {
+        "repairable": "true",
+        "command": "static_analysis",
+        "artifactReference": "",
+        "status": "PASSED",
+        "evidence": "BUILD SUCCESS",
+        "duration": "PT8.992244S",
+        "required": "false",
+        "name": "static-analysis",
+        "exitCode": "0"
+      }
+    ],
+    "steps": 2
+  },
+  "procedureCandidate": {
+    "id": "memory-df856974-66ed-42aa-967b-65bbdd4b6849",
+    "status": "SUGGESTED",
+    "verification": "RUN_VALIDATED"
+  },
+  "procedureConfirmed": {
+    "id": "memory-df856974-66ed-42aa-967b-65bbdd4b6849",
+    "status": "ACTIVE",
+    "version": 2
+  },
+  "automaticCandidates": [
+    {
+      "id": "memory-db4ed6e0-edbe-4602-8eb9-792f50ea85ec",
+      "status": "SUGGESTED",
+      "kind": "DECISION",
+      "content": "自动提取待确认候选可以减少人工干预，提高效率，同时保留人工审核的机制，确保数据的准确性和可靠性。"
+    },
+    {
+      "id": "memory-6aad8a8b-64d1-4ea2-91fd-1464c02175cc",
+      "status": "SUGGESTED",
+      "kind": "PROJECT_RULE",
+      "content": "项目记忆优先使用现有数据库，可以确保项目的历史数据和上下文得到充分利用，从而提高决策的准确性和一致性。"
+    }
+  ],
+  "automaticCandidatesActiveBeforeConfirmation": false,
+  "automaticCandidateConfirmed": {
+    "id": "memory-db4ed6e0-edbe-4602-8eb9-792f50ea85ec",
+    "status": "ACTIVE",
+    "version": 2
+  },
+  "restartPreservedMemoryIds": [
+    "memory-db4ed6e0-edbe-4602-8eb9-792f50ea85ec",
+    "memory-6aad8a8b-64d1-4ea2-91fd-1464c02175cc",
+    "memory-df856974-66ed-42aa-967b-65bbdd4b6849",
+    "memory-a972ee16-b1db-4189-8899-6f3c7fdcb47a",
+    "memory-1b0f3633-81d6-478a-9dc6-be081b009430"
+  ],
+  "experienceAfterRouteFix": {
+    "kind": "CHAT",
+    "answer": "我们已经验证过仅修改TransferService类注释后运行项目验证。青柠约定是修改代码前解释必要性，修改后运行相关测试，并说明验证结果。",
+    "metrics": {
+      "durationMillis": "1509",
+      "tokens": "641",
+      "costUsd": "0",
+      "memoryMillis": "14",
+      "memoryStatus": "AVAILABLE",
+      "memoryCount": "2",
+      "transientRetries": "0",
+      "modelCalls": "1"
+    }
+  },
+  "experienceRecalled": true,
+  "deletedMemoryRecalled": false,
+  "deleteAnswer": "没有找到足够的相关源码。请提供文件路径、类名或更多线索。",
+  "snapshotPreservedAfterDelete": true,
+  "initialStoppedRunStopReason": "NO_PROGRESS: repeated action/result without new information",
+  "limitations": [
+    "本地模型曾把历史经验问题路由为源码问答；已增加历史约定/经验问题的路由边界并复测。",
+    "删除后未召回旧记忆；模型把裸约定问题路由为源码问答并明确证据不足，仍存在意图识别质量限制。",
+    "自动候选包含模型对用户原意的概括与扩展，需要人工核对；不自动生效。",
+    "少量真实闭环验证不代表端到端任务成功率已达到统计意义上的提升门槛。"
+  ]
+}

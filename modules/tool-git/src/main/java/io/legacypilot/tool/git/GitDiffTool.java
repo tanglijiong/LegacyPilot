@@ -126,7 +126,34 @@ public final class GitDiffTool implements AgentTool {
   private Output run(ToolContext context, List<String> arguments) {
     var command = new java.util.ArrayList<String>();
     command.add("git");
+    if (context.baselineRepository() != null) {
+      command.add("--git-dir=" + context.baselineRepository().resolve(".git"));
+      command.add("--work-tree=" + context.workspaceRoot());
+    }
     command.addAll(arguments);
+    if (context.baselineRepository() != null && arguments.contains("--")) {
+      for (var name :
+          List.of(
+              ".git",
+              ".legacy-pilot",
+              "node_modules",
+              "target",
+              "build",
+              "dist",
+              "vendor",
+              ".venv",
+              "venv",
+              "__pycache__",
+              ".gradle",
+              ".idea",
+              ".next")) {
+        command.add(":(exclude)**/" + name + "/**");
+        command.add(":(exclude)" + name);
+      }
+      command.add(":(exclude)**/.env*");
+      command.add(":(exclude)**/*.pem");
+      command.add(":(exclude)**/*.key");
+    }
     try {
       var process =
           new ProcessBuilder(command)

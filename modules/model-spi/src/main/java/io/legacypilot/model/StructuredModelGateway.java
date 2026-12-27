@@ -9,8 +9,11 @@ import java.util.Objects;
 public final class StructuredModelGateway implements ModelGateway {
 
   private final RawModelClient client;
+
   private final ObjectMapper mapper;
+
   private final JsonSchemaValidator schemas = new JsonSchemaValidator();
+
   private final int maximumCorrections;
 
   public StructuredModelGateway(
@@ -26,10 +29,31 @@ public final class StructuredModelGateway implements ModelGateway {
   @Override
   public <T> ModelResult<T> generate(ModelRequest request, Class<T> responseType) {
     var current = request;
+    var started = System.nanoTime();
     var usage = ModelUsage.NONE;
     var duration = Duration.ZERO;
     for (int correction = 0; correction <= maximumCorrections; correction++) {
-      var response = client.complete(current);
+      var remaining = request.timeout().minusNanos(System.nanoTime() - started);
+      if (remaining.isNegative() || remaining.isZero()) {
+        throw new ModelException(
+                ModelErrorType.TIMEOUT, "Model generation deadline exhausted", false)
+            .withUsage(usage);
+      }
+      var boundedRequest =
+          new ModelRequest(
+              current.systemPrompt(),
+              current.userPrompt(),
+              current.outputSchema(),
+              current.model(),
+              current.temperature(),
+              remaining,
+              current.metadata());
+      RawModelResponse response;
+      try {
+        response = client.complete(boundedRequest);
+      } catch (ModelException exception) {
+        throw exception.withUsage(usage.plus(exception.usage()));
+      }
       usage = usage.plus(response.usage());
       duration = duration.plus(response.duration());
       try {
@@ -43,10 +67,12 @@ public final class StructuredModelGateway implements ModelGateway {
       } catch (JsonProcessingException exception) {
         if (correction == maximumCorrections) {
           throw new ModelException(
-              ModelErrorType.INVALID_RESPONSE,
-              "Model response did not match the required schema: " + validationSummary(exception),
-              false,
-              exception);
+                  ModelErrorType.INVALID_RESPONSE,
+                  "Model response did not match the required schema: "
+                      + validationSummary(exception),
+                  false,
+                  exception)
+              .withUsage(usage);
         }
         current =
             request.withCorrection(
@@ -82,6 +108,7 @@ public final class StructuredModelGateway implements ModelGateway {
   }
 
   private static final class SchemaMismatchException extends JsonProcessingException {
+
     private SchemaMismatchException(String message) {
       super(message);
     }

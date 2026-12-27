@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import io.legacypilot.domain.task.TaskMode;
+import io.legacypilot.observability.LibraryEvidence;
 import io.legacypilot.observability.SourceEvidence;
 import io.legacypilot.observability.TaskArtifact;
 import io.legacypilot.tool.spi.ToolContext;
@@ -63,6 +64,7 @@ public final class ReadOnlyArtifactVerifier {
     }
     var sections = new LinkedHashMap<String, List<String>>();
     var evidence = new ArrayList<SourceEvidence>();
+    var libraryEvidence = new ArrayList<LibraryEvidence>();
     submitted
         .path("sections")
         .fields()
@@ -80,6 +82,17 @@ public final class ReadOnlyArtifactVerifier {
                           var claim = value.path("claim").asText("");
                           if (claim.isBlank()) {
                             throw new IllegalArgumentException("section claim must not be blank");
+                          }
+                          if (value.has("libraryCitationId")) {
+                            if (value.has("symbol")) {
+                              throw new IllegalArgumentException(
+                                  "a claim must use one evidence type");
+                            }
+                            libraryEvidence.add(
+                                documentEvidence(
+                                    request, value.path("libraryCitationId").asText(""), claim));
+                            values.add(claim);
+                            return;
                           }
                           var symbol =
                               resolveSymbol(request, value.path("symbol").asText(""), claim);
@@ -102,6 +115,9 @@ public final class ReadOnlyArtifactVerifier {
     submitted
         .path("evidence")
         .forEach(value -> evidence.add(mapper.convertValue(value, SourceEvidence.class)));
+    submitted
+        .path("libraryEvidence")
+        .forEach(value -> libraryEvidence.add(mapper.convertValue(value, LibraryEvidence.class)));
     var unknowns = new ArrayList<String>();
     submitted.path("unknowns").forEach(value -> unknowns.add(value.asText()));
     return new TaskArtifact(
@@ -110,7 +126,35 @@ public final class ReadOnlyArtifactVerifier {
         submitted.path("summary").asText(),
         sections,
         evidence,
-        unknowns);
+        unknowns,
+        libraryEvidence);
+  }
+
+  private static LibraryEvidence documentEvidence(
+      AgentRunRequest request, String citationId, String claim) {
+    var snapshot = request.librarySnapshot();
+    if (snapshot == null) {
+      throw new IllegalArgumentException("this run has no fixed project materials");
+    }
+    var chunk =
+        snapshot.chunks().stream()
+            .filter(value -> value.id().equals(citationId))
+            .findFirst()
+            .orElseThrow(
+                () -> new IllegalArgumentException("unknown library citation: " + citationId));
+    return new LibraryEvidence(
+        chunk.id(),
+        snapshot.digest(),
+        chunk.projectId(),
+        chunk.documentId(),
+        chunk.versionId(),
+        chunk.title(),
+        chunk.section(),
+        chunk.startLine(),
+        chunk.endLine(),
+        chunk.text(),
+        chunk.sha256(),
+        claim);
   }
 
   private static String canonicalExcerpt(
@@ -160,20 +204,22 @@ public final class ReadOnlyArtifactVerifier {
     if (simple.size() == 1) {
       return simple.getFirst();
     }
-    var namedInClaim =
-        request.projectIndex().symbols().stream()
-            .filter(symbol -> !symbol.testSource())
-            .filter(symbol -> !symbol.sourceText().isBlank())
-            .filter(symbol -> claim.contains(symbol.simpleName()))
-            .sorted(
-                java.util.Comparator.comparingInt(
-                        (io.legacypilot.analysis.java.SourceSymbol symbol) ->
-                            symbol.simpleName().length())
-                    .reversed()
-                    .thenComparing(io.legacypilot.analysis.java.SourceSymbol::qualifiedName))
-            .toList();
-    if (!namedInClaim.isEmpty()) {
-      return namedInClaim.getFirst();
+    if (reference.isBlank() && request.librarySnapshot() == null) {
+      var legacy =
+          request.projectIndex().symbols().stream()
+              .filter(symbol -> !symbol.sourceText().isBlank())
+              .filter(
+                  symbol ->
+                      java.util.regex.Pattern.compile(
+                              "(?<![\\p{L}\\p{N}_$])"
+                                  + java.util.regex.Pattern.quote(symbol.simpleName())
+                                  + "(?![\\p{L}\\p{N}_$])")
+                          .matcher(claim)
+                          .find())
+              .toList();
+      if (legacy.size() == 1) {
+        return legacy.getFirst();
+      }
     }
     throw new IllegalArgumentException("unknown or ambiguous source symbol: " + reference);
   }
@@ -203,13 +249,18 @@ public final class ReadOnlyArtifactVerifier {
                 : "Missing sections: " + missing,
             true));
 
-    var invalidEvidence = validateEvidence(request, artifact.evidence());
+    var invalidEvidence = new ArrayList<>(validateEvidence(request, artifact.evidence()));
+    invalidEvidence.addAll(validateLibraryEvidence(request, artifact.libraryEvidence()));
+    if (artifact.evidence().isEmpty() && artifact.libraryEvidence().isEmpty()) {
+      invalidEvidence.add("At least one source or document reference is required");
+    }
     checks.add(
         evidence(
             "source-evidence",
             invalidEvidence.isEmpty() ? VerificationStatus.PASSED : VerificationStatus.FAILED,
             invalidEvidence.isEmpty()
-                ? artifact.evidence().size() + " source references are valid"
+                ? (artifact.evidence().size() + artifact.libraryEvidence().size())
+                    + " source and document references are valid"
                 : String.join("; ", invalidEvidence),
             true));
 
@@ -217,6 +268,7 @@ public final class ReadOnlyArtifactVerifier {
         artifact.evidence().stream()
             .map(SourceEvidence::claim)
             .collect(java.util.stream.Collectors.toSet());
+    claims.addAll(artifact.libraryEvidence().stream().map(LibraryEvidence::claim).toList());
     var statements =
         artifact.sections().values().stream()
             .flatMap(List::stream)
@@ -246,7 +298,9 @@ public final class ReadOnlyArtifactVerifier {
     var outcome = new VerificationOutcome(checks, risk(checks));
     var metrics =
         Map.of(
-            "evidenceCount", Integer.toString(artifact.evidence().size()),
+            "evidenceCount",
+                Integer.toString(artifact.evidence().size() + artifact.libraryEvidence().size()),
+            "libraryEvidenceCount", Integer.toString(artifact.libraryEvidence().size()),
             "statementCount", Integer.toString(statements.size()),
             "unsupportedClaimCount", Integer.toString(unsupported.size()),
             "responseLanguageMatch", Boolean.toString(responseLanguageMatches),
@@ -272,9 +326,6 @@ public final class ReadOnlyArtifactVerifier {
 
   private static List<String> validateEvidence(
       AgentRunRequest request, List<SourceEvidence> evidence) {
-    if (evidence.isEmpty()) {
-      return List.of("At least one source reference is required");
-    }
     var problems = new ArrayList<String>();
     var root = request.workspace().toAbsolutePath().normalize();
     for (var item : evidence) {
@@ -318,6 +369,22 @@ public final class ReadOnlyArtifactVerifier {
         }
       } catch (IOException | RuntimeException exception) {
         problems.add("Unable to validate evidence: " + item.path());
+      }
+    }
+    return problems;
+  }
+
+  private static List<String> validateLibraryEvidence(
+      AgentRunRequest request, List<LibraryEvidence> evidence) {
+    var problems = new ArrayList<String>();
+    for (var item : evidence) {
+      try {
+        var expected = documentEvidence(request, item.citationId(), item.claim());
+        if (!expected.equals(item)) {
+          problems.add("Document evidence does not match the fixed snapshot: " + item.citationId());
+        }
+      } catch (IllegalArgumentException exception) {
+        problems.add("Unknown document evidence: " + item.citationId());
       }
     }
     return problems;

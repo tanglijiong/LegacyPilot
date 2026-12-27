@@ -13,7 +13,18 @@ public record TaskArtifact(
     String summary,
     Map<String, List<String>> sections,
     List<SourceEvidence> evidence,
-    List<String> unknowns) {
+    List<String> unknowns,
+    List<LibraryEvidence> libraryEvidence) {
+
+  public TaskArtifact(
+      int schemaVersion,
+      String taskMode,
+      String summary,
+      Map<String, List<String>> sections,
+      List<SourceEvidence> evidence,
+      List<String> unknowns) {
+    this(schemaVersion, taskMode, summary, sections, evidence, unknowns, List.of());
+  }
 
   public static final int CURRENT_SCHEMA_VERSION = 1;
 
@@ -31,5 +42,6 @@ public record TaskArtifact(
     sections = Collections.unmodifiableMap(copied);
     evidence = List.copyOf(evidence);
     unknowns = List.copyOf(unknowns);
+    libraryEvidence = libraryEvidence == null ? List.of() : List.copyOf(libraryEvidence);
   }
 }

@@ -62,12 +62,47 @@ class GitDiffToolTest {
     assertEquals(ToolErrorCode.COMMAND_FAILED, failure.code());
   }
 
+  @Test
+  void directDiffUsesCurrentFileBaselineWithoutTouchingOriginalGitIndex(@TempDir Path shadow)
+      throws Exception {
+    git("init");
+    git("config", "user.email", "test@example.invalid");
+    git("config", "user.name", "Test");
+    Files.writeString(workspace.resolve("example.txt"), "committed\n");
+    git("add", ".");
+    git("commit", "-m", "initial");
+    Files.writeString(workspace.resolve("example.txt"), "local edits\n");
+    var originalIndex = Files.readAllBytes(workspace.resolve(".git/index"));
+    Files.writeString(shadow.resolve("example.txt"), "local edits\n");
+    gitAt(shadow, "init");
+    gitAt(shadow, "config", "user.email", "test@example.invalid");
+    gitAt(shadow, "config", "user.name", "Test");
+    gitAt(shadow, "add", ".");
+    gitAt(shadow, "commit", "-m", "baseline");
+    Files.writeString(workspace.resolve("example.txt"), "agent edit\n");
+    Files.writeString(
+        Files.createDirectories(workspace.resolve("node_modules")).resolve("ignored.js"),
+        "artifact\n");
+    var context = new ToolContext("direct", workspace, Set.of(), false, shadow);
+    var output = new GitDiffTool().execute(context, MAPPER.createObjectNode());
+    assertTrue(output.path("diff").asText().contains("+agent edit"));
+    assertTrue(output.path("diff").asText().contains("-local edits"));
+    assertTrue(!output.path("diff").asText().contains("-committed"));
+    assertTrue(!output.path("numstat").asText().contains("node_modules"));
+    org.junit.jupiter.api.Assertions.assertArrayEquals(
+        originalIndex, Files.readAllBytes(workspace.resolve(".git/index")));
+  }
+
   private void git(String... arguments) throws Exception {
+    gitAt(workspace, arguments);
+  }
+
+  private void gitAt(Path directory, String... arguments) throws Exception {
     var command = new java.util.ArrayList<String>();
     command.add("git");
     command.addAll(java.util.List.of(arguments));
     var process =
-        new ProcessBuilder(command).directory(workspace.toFile()).redirectErrorStream(true).start();
+        new ProcessBuilder(command).directory(directory.toFile()).redirectErrorStream(true).start();
     assertEquals(0, process.waitFor(), new String(process.getInputStream().readAllBytes()));
   }
 }

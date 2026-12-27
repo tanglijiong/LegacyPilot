@@ -68,6 +68,19 @@ class LifecycleUseCasesTest {
   }
 
   @Test
+  void opensStableDirectoryIdentityAlongsideLegacyIsolatedProject() {
+    var useCase = new RegisterProjectUseCase(store, workspace, ids, clock);
+    var isolated = useCase.register("/repo", "HEAD");
+    var direct = useCase.openDirectory("/repo");
+    assertEquals(io.legacypilot.domain.project.WorkspaceMode.ISOLATED, isolated.workspaceMode());
+    assertEquals(io.legacypilot.domain.project.WorkspaceMode.DIRECT, direct.workspaceMode());
+    assertEquals(direct, useCase.openDirectory("/repo"));
+    assertEquals(2, store.projects.size());
+    assertEquals(isolated, useCase.register("/repo", "HEAD"));
+    assertEquals(direct, store.findById(direct.id()).orElseThrow());
+  }
+
+  @Test
   void executesRegistrationTaskRunStatusAndCancellationFlow() {
     var inspection = new InspectProjectUseCase(workspace).inspect("/repo", "HEAD");
     assertEquals("NOT_A_REQUIREMENT", inspection.warnings().getFirst());
@@ -129,6 +142,22 @@ class LifecycleUseCasesTest {
     assertThrows(
         ResourceNotFoundException.class,
         () -> new RemoveProjectUseCase(store).remove(project.id().value()));
+  }
+
+  @Test
+  void resumesInterruptedWorkspacePreparationUsingTheSameRunId() {
+    var project = new RegisterProjectUseCase(store, workspace, ids, clock).register("/repo", null);
+    var task =
+        new CreateTaskUseCase(store, store, ids, clock).create(project.id().value(), "work", null);
+    var interrupted = store.add(TaskRun.create(new RunId("interrupted-run"), task.id(), NOW));
+    store.update(interrupted.transitionTo(RunStatus.PREPARING_WORKSPACE, NOW, "interrupted"));
+    var useCase = new StartRunUseCase(store, store, store, workspace, ids, clock);
+    var ready = useCase.resumePreparation(interrupted.id().value());
+    assertEquals(RunStatus.WORKSPACE_READY, ready.status());
+    assertEquals(interrupted.id(), ready.id());
+    assertEquals(1, store.runs.size());
+    assertEquals(ready, useCase.resumePreparation(ready.id().value()));
+    assertThrows(ResourceNotFoundException.class, () -> useCase.resumePreparation("missing"));
   }
 
   @Test
@@ -314,6 +343,11 @@ class LifecycleUseCasesTest {
     public RepositoryInspection inspectDirectory(
         String directoryName, List<DirectorySnapshotFile> files) {
       return inspect(new RepositoryLocation("directory://snapshot/" + directoryName), "HEAD");
+    }
+
+    @Override
+    public RepositoryInspection openDirectory(String path) {
+      return inspect(new RepositoryLocation(path), "HEAD");
     }
 
     @Override

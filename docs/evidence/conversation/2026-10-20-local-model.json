@@ -1,0 +1,141 @@
+{
+  "date": "2026-10-20",
+  "model": "hf.co/bartowski/deepseek-coder-v2-lite-instruct-gguf:q4_k_m",
+  "fixtureRevision": "ee79b3282e22aaf419a137666a57a2b1b3f4f875",
+  "chat": [
+    {
+      "input": "你好",
+      "route": "CHAT",
+      "status": "COMPLETED",
+      "metrics": {
+        "modelCalls": "1",
+        "tokens": "180",
+        "durationMillis": "7005",
+        "costUsd": "0"
+      }
+    },
+    {
+      "input": "这个优化方案可行吗？我想让聊天自动判断是否需要执行任务。",
+      "route": "CHAT",
+      "status": "COMPLETED",
+      "metrics": {
+        "modelCalls": "2",
+        "tokens": "842",
+        "durationMillis": "3136",
+        "costUsd": "0"
+      }
+    }
+  ],
+  "flow": [
+    {
+      "input": "TransferService 的 transfer 方法如何保存转账记录？请结合源码回答。",
+      "route": "PROJECT_QA",
+      "status": "COMPLETED",
+      "taskId": null,
+      "runId": null,
+      "sourceReferences": 4,
+      "metrics": {
+        "modelCalls": "2",
+        "tokens": "4186",
+        "durationMillis": "9827",
+        "costUsd": "0"
+      }
+    },
+    {
+      "input": "请执行修改文件 src/main/java/io/legacypilot/samples/banking/TransferService.java。把第 10 行的类注释替换为 /** Baseline transfer service. 支持自然对话验收。 */。只修改这行注释，保留其他所有代码。",
+      "route": "TASK",
+      "status": "COMPLETED",
+      "taskId": "task-1ff6bbb5-6070-42eb-8049-dc4792e305b1",
+      "runId": "run-2cae69db-cf9b-472e-aab3-6389ffc1c376",
+      "sourceReferences": 0,
+      "metrics": {
+        "durationMillis": "3058",
+        "tokens": "798",
+        "modelCalls": "1",
+        "costUsd": "0"
+      }
+    },
+    {
+      "input": "谢谢。为什么修改注释也需要审批？",
+      "route": "CHAT",
+      "status": "COMPLETED",
+      "taskId": null,
+      "runId": null,
+      "sourceReferences": 0,
+      "metrics": {
+        "modelCalls": "2",
+        "tokens": "1477",
+        "durationMillis": "4526",
+        "costUsd": "0"
+      }
+    }
+  ],
+  "approvalChatDidNotChangeRunVersion": true,
+  "run": {
+    "id": "run-2cae69db-cf9b-472e-aab3-6389ffc1c376",
+    "status": "SUCCEEDED",
+    "steps": 2,
+    "modelTokens": 4666,
+    "duration": "PT36.088585S",
+    "verification": [
+      {
+        "name": "workspace_integrity",
+        "status": "PASSED"
+      },
+      {
+        "name": "diff-policy",
+        "status": "PASSED"
+      },
+      {
+        "name": "compile",
+        "status": "PASSED"
+      },
+      {
+        "name": "tests",
+        "status": "PASSED"
+      },
+      {
+        "name": "static-analysis",
+        "status": "PASSED"
+      }
+    ]
+  },
+  "noProgressExample": {
+    "runId": "run-4a991e8c-6b20-4d09-89c3-f8e5d77adf66",
+    "status": "FAILED",
+    "reason": "NO_PROGRESS: repeated action/result without new information",
+    "steps": 1
+  },
+  "notes": [
+    "Test modification was limited to a class comment in an isolated fixture.",
+    "Source references are canonical; model semantic answer quality still requires review."
+  ],
+  "validation": {
+    "java": {
+      "command": "./mvnw verify",
+      "tests": 266,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "includes": [
+        "Docker sandbox prewarm and offline tests",
+        "PostgreSQL migrations",
+        "CLI and MCP compatibility",
+        "format, static analysis and coverage gates"
+      ]
+    },
+    "webBuild": "PASS",
+    "browser": {
+      "fullSuite": {
+        "passed": 16,
+        "failed": 0
+      },
+      "additionalSseRegression": {
+        "passed": 2,
+        "failed": 0
+      },
+      "distinctScenarios": 17
+    },
+    "asyncServerLogGate": "PASS"
+  }
+}

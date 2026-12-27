@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-public final class McpToolBridge {
+public final class McpToolBridge implements McpToolHandler {
   private static final Map<String, String> EXPOSED =
       Map.of(
           "project.search_code", "search_code",

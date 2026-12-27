@@ -56,6 +56,7 @@ class AgentRuntimeTest {
 
   private static final ObjectMapper MAPPER =
       new ObjectMapper().registerModule(new JavaTimeModule());
+
   @TempDir Path workspace;
 
   @Test
@@ -64,9 +65,7 @@ class AgentRuntimeTest {
         new FakeModelGateway(
             List.of(plan(), new AgentAction("FINISH", "", null, "looks complete")), MAPPER);
     var runtime = runtime(models, new InMemoryCheckpointStore(), new InMemoryApprovalStore());
-
     var result = runtime.execute(request("success-run", 5));
-
     assertEquals(RuntimeStatus.SUCCEEDED, result.checkpoint().status());
     assertTrue(result.verification().successful());
     assertEquals("LOW", result.report().risk());
@@ -104,6 +103,7 @@ class AgentRuntimeTest {
     var report = new AtomicReference<RunReport>();
     ReportStore reports =
         new ReportStore() {
+
           @Override
           public void save(RunReport value) {
             report.set(value);
@@ -134,9 +134,7 @@ class AgentRuntimeTest {
             new ContextCompactor(TokenEstimator.conservative()),
             "slow-verification-runtime",
             Duration.ofMillis(300));
-
     var result = runtime.execute(request("slow-verification-run", 5));
-
     assertEquals(RuntimeStatus.SUCCEEDED, result.checkpoint().status());
     assertEquals("SUCCEEDED", report.get().status());
   }
@@ -148,9 +146,7 @@ class AgentRuntimeTest {
             List.of(plan(), new AgentAction("FINISH", "", null, "complete")), MAPPER);
     var runtime = runtime(models, new InMemoryCheckpointStore(), new InMemoryApprovalStore());
     runtime.requestCancellation("cancel-run");
-
     var result = runtime.execute(request("cancel-run", 5));
-
     assertEquals(RuntimeStatus.CANCELLED, result.checkpoint().status());
     assertEquals("cancelled by user", result.checkpoint().observation());
   }
@@ -167,13 +163,11 @@ class AgentRuntimeTest {
     var approvalFile = workspace.resolve("state/approvals.json");
     var checkpoints = new FileCheckpointStore(checkpointDir, MAPPER);
     var approvals = new FileApprovalStore(approvalFile, MAPPER);
-
     var paused =
         runtime(models, checkpoints, approvals, writeTool(invocations))
             .execute(request("resume-run", 5));
     assertEquals(RuntimeStatus.WAITING_FOR_APPROVAL, paused.checkpoint().status());
     assertEquals(0, invocations.get());
-
     var digest = ActionDigests.create(action.tool(), action.input());
     var planDigest =
         ActionDigests.create("change_plan", MAPPER.valueToTree(paused.checkpoint().plan()));
@@ -188,7 +182,6 @@ class AgentRuntimeTest {
                 ApprovalScope.ONCE,
                 "reviewed",
                 Instant.now().plusSeconds(60)));
-
     var resumed =
         runtime(
                 models,
@@ -196,13 +189,86 @@ class AgentRuntimeTest {
                 new FileApprovalStore(approvalFile, MAPPER),
                 writeTool(invocations))
             .execute(request("resume-run", 5));
-
     assertEquals(RuntimeStatus.SUCCEEDED, resumed.checkpoint().status());
     assertEquals(1, invocations.get());
     assertTrue(
         new FileApprovalStore(approvalFile, MAPPER)
             .consumeMatching("resume-run", digest, planDigest, Instant.now())
             .isEmpty());
+  }
+
+  @Test
+  void replanKeepsFixedMaterialsAndRequiresApprovalWithTheirDigest() {
+    var invocations = new AtomicInteger();
+    var input = MAPPER.createObjectNode().put("path", "src/Main.java");
+    var action = new AgentAction("TOOL", "write_file", input, "apply documented change");
+    var models =
+        new FakeModelGateway(
+            List.of(plan(), action, plan(), action, new AgentAction("VERIFY", "", null, "verify")),
+            MAPPER);
+    var approvals = new InMemoryApprovalStore();
+    var runtime = runtime(models, new InMemoryCheckpointStore(), approvals, writeTool(invocations));
+    var base = request("materials-replan", 5);
+    var request = withMaterials(base, "v1", "Daily limit is 500.");
+    var first = runtime.execute(request);
+    assertEquals(RuntimeStatus.WAITING_FOR_APPROVAL, first.checkpoint().status());
+    var replanned = runtime.retry(request.runId(), true);
+    assertEquals(RuntimeStatus.WAITING_FOR_APPROVAL, replanned.checkpoint().status());
+    var actionDigest = ActionDigests.create(action.tool(), action.input());
+    approvals.save(
+        new RuntimeApproval(
+            request.runId(),
+            actionDigest,
+            ActionDigests.create("change_plan", MAPPER.valueToTree(plan())),
+            "reviewer",
+            RuntimeApproval.Decision.APPROVED,
+            ApprovalScope.ONCE,
+            "stale materials",
+            Instant.now().plusSeconds(60)));
+    assertEquals(
+        RuntimeStatus.WAITING_FOR_APPROVAL, runtime.resume(request.runId()).checkpoint().status());
+    assertEquals(0, invocations.get());
+    approvals.save(
+        new RuntimeApproval(
+            request.runId(),
+            actionDigest,
+            ApprovalDigests.plan(MAPPER, request, replanned.checkpoint().plan()),
+            "reviewer",
+            RuntimeApproval.Decision.APPROVED,
+            ApprovalScope.ONCE,
+            "reviewed fixed materials",
+            Instant.now().plusSeconds(60)));
+    assertEquals(RuntimeStatus.SUCCEEDED, runtime.resume(request.runId()).checkpoint().status());
+    assertEquals(1, invocations.get());
+  }
+
+  @Test
+  void cannotReplacePreparedMaterialsByCallingExecuteOrPrepareAgain() {
+    var runtime =
+        runtime(
+            new FakeModelGateway(List.of(), MAPPER),
+            new InMemoryCheckpointStore(),
+            new InMemoryApprovalStore());
+    var base = request("materials-immutable", 5);
+    runtime.prepare(withMaterials(base, "v1", "Daily limit is 500."));
+    var changed = withMaterials(base, "v2", "Daily limit is 900.");
+    assertThrows(IllegalStateException.class, () -> runtime.prepare(changed));
+    assertThrows(IllegalStateException.class, () -> runtime.execute(changed));
+    assertThrows(IllegalStateException.class, () -> runtime.prepare(base));
+  }
+
+  private static AgentRunRequest withMaterials(AgentRunRequest base, String version, String text) {
+    return new AgentRunRequest(
+        base.runId(),
+        base.requirement(),
+        base.mode(),
+        base.workspace(),
+        base.projectIndex(),
+        base.contextRequest(),
+        base.budget(),
+        base.model(),
+        base.baselineRepository(),
+        ProjectLibraryRuntimeTest.snapshot(base.runId(), version, text));
   }
 
   @Test
@@ -243,16 +309,13 @@ class AgentRuntimeTest {
             });
     var approvals = new InMemoryApprovalStore();
     var runtime = runtime(models, new InMemoryCheckpointStore(), approvals, create, apply);
-
     var paused = runtime.execute(request("prepared-patch-run", 5));
-
     assertEquals(RuntimeStatus.WAITING_FOR_APPROVAL, paused.checkpoint().status());
     assertEquals("apply_patch", paused.checkpoint().pendingAction().tool());
     assertEquals(
         "class NewType {}\n",
         paused.checkpoint().pendingAction().input().path("replacement").asText());
     assertTrue(!paused.checkpoint().pendingAction().input().has("patchMode"));
-
     var pending = paused.checkpoint().pendingAction();
     approvals.save(
         new RuntimeApproval(
@@ -264,9 +327,7 @@ class AgentRuntimeTest {
             ApprovalScope.ONCE,
             "approved",
             Instant.now().plusSeconds(60)));
-
     var resumed = runtime.execute(request("prepared-patch-run", 5));
-
     assertEquals(RuntimeStatus.SUCCEEDED, resumed.checkpoint().status());
     assertEquals("class NewType {}\n", Files.readString(workspace.resolve("src/NewType.java")));
   }
@@ -284,13 +345,11 @@ class AgentRuntimeTest {
             MAPPER);
     var checkpoints = new InMemoryCheckpointStore();
     var runtime = runtime(models, checkpoints, new InMemoryApprovalStore());
-
     assertEquals(
         RuntimeStatus.WAITING_FOR_APPROVAL,
         runtime.execute(request("replan-paused-run", 8)).checkpoint().status());
     assertEquals(
         RuntimeStatus.SUCCEEDED, runtime.retry("replan-paused-run", true).checkpoint().status());
-
     var cancellationModels =
         new FakeModelGateway(
             List.of(plan(), new AgentAction("TOOL", "write_file", input, "apply change")), MAPPER);
@@ -299,7 +358,6 @@ class AgentRuntimeTest {
         runtime(cancellationModels, cancellationCheckpoints, new InMemoryApprovalStore());
     cancellationRuntime.execute(request("cancel-paused-run", 8));
     cancellationRuntime.requestCancellation("cancel-paused-run");
-
     assertEquals(
         RuntimeStatus.CANCELLED,
         cancellationCheckpoints.load("cancel-paused-run").orElseThrow().status());
@@ -365,16 +423,55 @@ class AgentRuntimeTest {
             new AgentMetrics(new SimpleMeterRegistry()),
             MAPPER,
             Clock.systemUTC());
-
     assertEquals(
         RuntimeStatus.FAILED, runtime.execute(request("retry-run", 8)).checkpoint().status());
     var retried = runtime.retry("retry-run", false);
-
     assertEquals(RuntimeStatus.SUCCEEDED, retried.checkpoint().status());
     assertEquals(1, invocations.get());
     assertTrue(
         trace.events("retry-run").stream()
             .anyMatch(event -> event.type().equals("action.replay.skipped")));
+  }
+
+  @Test
+  void stopsRepeatedSuccessfulReadsWithoutWaitingForBudget() {
+    var action =
+        new AgentAction(
+            "TOOL", "read_file", MAPPER.createObjectNode().put("path", "same.java"), "inspect");
+    var runtime =
+        runtime(
+            new FakeModelGateway(List.of(plan(), action, action), MAPPER),
+            new InMemoryCheckpointStore(),
+            new InMemoryApprovalStore());
+    var result = runtime.execute(request("no-progress", 10));
+    assertEquals(RuntimeStatus.FAILED, result.checkpoint().status());
+    assertTrue(result.checkpoint().observation().startsWith("NO_PROGRESS"));
+    assertTrue(result.checkpoint().steps() < 10);
+  }
+
+  @Test
+  void changedReadRangesAreProgress() {
+    var first =
+        new AgentAction(
+            "TOOL",
+            "read_file",
+            MAPPER.createObjectNode().put("path", "file.java").put("startLine", 1),
+            "inspect");
+    var second =
+        new AgentAction(
+            "TOOL",
+            "read_file",
+            MAPPER.createObjectNode().put("path", "file.java").put("startLine", 50),
+            "continue");
+    var runtime =
+        runtime(
+            new FakeModelGateway(
+                List.of(plan(), first, second, new AgentAction("VERIFY", "", null, "done")),
+                MAPPER),
+            new InMemoryCheckpointStore(),
+            new InMemoryApprovalStore());
+    assertEquals(
+        RuntimeStatus.SUCCEEDED, runtime.execute(request("new-page", 10)).checkpoint().status());
   }
 
   @Test
@@ -385,7 +482,6 @@ class AgentRuntimeTest {
     assertEquals(
         RuntimeStatus.BUDGET_EXHAUSTED,
         budget.execute(request("budget-run", 1)).checkpoint().status());
-
     var input = MAPPER.createObjectNode().put("path", "pom.xml");
     var deniedAction = new AgentAction("TOOL", "write_file", input, "change");
     var deniedModels = new FakeModelGateway(List.of(plan(), deniedAction), MAPPER);
@@ -419,9 +515,7 @@ class AgentRuntimeTest {
     var directory = workspace.resolve("request-store");
     var store = new FileAgentRunRequestStore(directory, MAPPER);
     var request = request("stored-run", 5);
-
     store.save(request);
-
     var restored = new FileAgentRunRequestStore(directory, MAPPER).load("stored-run").orElseThrow();
     assertEquals(request.runId(), restored.runId());
     assertEquals(request.workspace(), restored.workspace());
@@ -434,9 +528,7 @@ class AgentRuntimeTest {
   void defaultsLegacyRunRequestsWithoutModeToChange() throws Exception {
     var json = MAPPER.valueToTree(request("legacy-run", 5));
     ((com.fasterxml.jackson.databind.node.ObjectNode) json).remove("mode");
-
     var restored = MAPPER.treeToValue(json, AgentRunRequest.class);
-
     assertEquals(TaskMode.CHANGE, restored.mode());
   }
 
@@ -454,9 +546,7 @@ class AgentRuntimeTest {
             new InMemoryApprovalStore(),
             writeTool(new AtomicInteger()),
             gitDiffTool());
-
     var result = runtime.execute(request("analyze-run", 5, TaskMode.ANALYZE, source));
-
     assertEquals(RuntimeStatus.SUCCEEDED, result.checkpoint().status());
     assertEquals("ANALYZE", result.report().taskMode());
     assertEquals("ANALYZE", result.report().artifact().taskMode());
@@ -474,9 +564,7 @@ class AgentRuntimeTest {
         .put("symbol", "");
     input.putArray("unknowns");
     var request = request("symbol-fallback", 5, TaskMode.EXPLAIN, sourceIndex());
-
     var artifact = new ReadOnlyArtifactVerifier(MAPPER).parse(request, input);
-
     assertEquals(1, artifact.evidence().size());
     assertEquals("TransferService", artifact.evidence().getFirst().symbol());
     assertEquals("src/Main.java", artifact.evidence().getFirst().path());
@@ -500,9 +588,7 @@ class AgentRuntimeTest {
             MAPPER);
     var runtime =
         runtime(models, new InMemoryCheckpointStore(), new InMemoryApprovalStore(), gitDiffTool());
-
     var result = runtime.execute(request("evidence-retry-run", 6, TaskMode.ANALYZE, sourceIndex()));
-
     assertEquals(RuntimeStatus.SUCCEEDED, result.checkpoint().status());
     assertEquals(1, result.checkpoint().retries());
   }
@@ -525,9 +611,7 @@ class AgentRuntimeTest {
                     .put("status", "?? generated.txt"));
     var runtime =
         runtime(models, new InMemoryCheckpointStore(), new InMemoryApprovalStore(), dirtyDiff);
-
     var result = runtime.execute(request("dirty-read-run", 5, TaskMode.EXPLAIN, sourceIndex()));
-
     assertEquals(RuntimeStatus.FAILED, result.checkpoint().status());
     assertEquals("BLOCKED", result.report().risk());
     assertEquals("1", result.report().groundingMetrics().get("writeViolationCount"));
@@ -566,9 +650,7 @@ class AgentRuntimeTest {
             approvals,
             writeTool(invocations),
             gitDiffTool());
-
     var result = runtime.execute(request("explain-run", 6, TaskMode.EXPLAIN, sourceIndex()));
-
     assertEquals(RuntimeStatus.SUCCEEDED, result.checkpoint().status());
     assertEquals(0, invocations.get());
     assertTrue(
@@ -578,6 +660,22 @@ class AgentRuntimeTest {
     assertTrue(
         result.report().trace().stream()
             .anyMatch(event -> event.type().equals("task-mode.denied")));
+  }
+
+  @Test
+  void neverGuessesAnUnknownSourceSymbolFromTheClaimText() throws Exception {
+    var request = request("source-reference-types", 5, TaskMode.ANALYZE, sourceIndex());
+    var input = MAPPER.createObjectNode().put("summary", "investigation");
+    input
+        .putObject("sections")
+        .putArray("businessRules")
+        .addObject()
+        .put("claim", "TransferService follows the documented limit.")
+        .put("symbol", "chunk-from-a-document");
+    input.putArray("unknowns");
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new ReadOnlyArtifactVerifier(MAPPER).parse(request, input));
   }
 
   private AgentRuntime runtime(
@@ -627,7 +725,7 @@ class AgentRuntimeTest {
         workspace,
         new ProjectIndex(
             ProjectIndex.CURRENT_SCHEMA_VERSION, "HEAD", List.of(), List.of(), List.of()),
-        new ContextRequest("safe change", 100, 10, 1),
+        new ContextRequest("safe change", 12_000, 10, 1),
         new RuntimeBudget(steps, 2, 1_000, new BigDecimal("1"), Duration.ofMinutes(1)),
         "fake");
   }
@@ -640,7 +738,7 @@ class AgentRuntimeTest {
         mode,
         workspace,
         projectIndex,
-        new ContextRequest("transfer rule", 500, 10, 1),
+        new ContextRequest("transfer rule", 12_000, 10, 1),
         new RuntimeBudget(steps, 2, 1_000, new BigDecimal("1"), Duration.ofMinutes(1)),
         "fake");
   }
@@ -733,6 +831,7 @@ class AgentRuntimeTest {
   }
 
   private record StubTool(String name, RiskLevel risk, Operation operation) implements AgentTool {
+
     @Override
     public ToolDescriptor descriptor() {
       return new ToolDescriptor(
@@ -755,6 +854,7 @@ class AgentRuntimeTest {
   }
 
   private interface Operation {
+
     JsonNode apply(JsonNode input);
   }
 }

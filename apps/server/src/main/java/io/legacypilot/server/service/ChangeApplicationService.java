@@ -57,6 +57,9 @@ public final class ChangeApplicationService {
       throw new IllegalStateException("only a successful CHANGE run can be applied");
     }
     var project = getProject.get(task.projectId().value());
+    if (project.direct()) {
+      throw new IllegalStateException("此任务已直接在工作目录执行，无需再次应用");
+    }
     var target = resolveTarget(project.source().value(), requestedTarget);
     var workspace =
         Path.of(workspaces.open(project, run.id(), run.workspaceId()).path())

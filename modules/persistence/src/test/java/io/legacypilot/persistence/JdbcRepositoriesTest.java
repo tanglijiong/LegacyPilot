@@ -35,8 +35,11 @@ class JdbcRepositoriesTest {
   private static final Instant NOW = Instant.parse("2026-08-27T00:00:00Z");
 
   private JdbcProjectRepository projects;
+
   private JdbcTaskRepository tasks;
+
   private JdbcTaskRunRepository runs;
+
   private JdbcRunExecutionCommandRepository commands;
 
   @TempDir Path temporaryDirectory;
@@ -47,10 +50,84 @@ class JdbcRepositoriesTest {
     dataSource.setURL("jdbc:h2:mem:test-" + java.util.UUID.randomUUID() + ";DB_CLOSE_DELAY=-1");
     Flyway.configure().dataSource(dataSource).load().migrate();
     var jdbc = JdbcClient.create(dataSource);
-    projects = new JdbcProjectRepository(jdbc);
+    projects =
+        new JdbcProjectRepository(
+            jdbc,
+            new org.springframework.transaction.support.TransactionTemplate(
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource)));
     tasks = new JdbcTaskRepository(jdbc);
     runs = new JdbcTaskRunRepository(jdbc);
     commands = new JdbcRunExecutionCommandRepository(jdbc);
+  }
+
+  @Test
+  void directWorkspaceSlotSerializesConcurrentStartsAndBlocksOverlappingRootsAndRetry()
+      throws Exception {
+    var project =
+        new Project(
+            new ProjectId("direct"),
+            new RepositoryLocation("/local/work"),
+            "/snapshot",
+            new GitRevision("a".repeat(40)),
+            NOW,
+            io.legacypilot.domain.project.WorkspaceMode.DIRECT);
+    projects.add(project);
+    var task =
+        new Task(
+            new TaskId("direct-task"),
+            project.id(),
+            TaskMode.CHANGE,
+            new Requirement("change"),
+            new AcceptanceCriteria(List.of()),
+            NOW);
+    tasks.add(task);
+    var latch = new java.util.concurrent.CountDownLatch(1);
+    var accepted = new java.util.concurrent.atomic.AtomicInteger();
+    try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      var actions = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+      for (var i = 0; i < 2; i++) {
+        actions.add(
+            executor.submit(
+                () -> {
+                  try {
+                    latch.await();
+                    projects.withWorkspaceSlot(
+                        project,
+                        () -> {
+                          runs.add(
+                              TaskRun.create(
+                                  new RunId("run-" + java.util.UUID.randomUUID()), task.id(), NOW));
+                          accepted.incrementAndGet();
+                          return true;
+                        });
+                  } catch (IllegalStateException expected) {
+                    /* The directory already has a durable owner. */
+                  } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                  }
+                }));
+      }
+      latch.countDown();
+      for (var future : actions) {
+        future.get();
+      }
+    }
+    assertEquals(1, accepted.get());
+    var active = runs.findLatestByTaskId(task.id()).orElseThrow();
+    assertTrue(projects.withWorkspaceSlot(project, active.id().value(), () -> true));
+    var child =
+        new Project(
+            new ProjectId("child"),
+            new RepositoryLocation("/local/work/sub"),
+            "/snapshot",
+            project.baseRevision(),
+            NOW,
+            io.legacypilot.domain.project.WorkspaceMode.DIRECT);
+    projects.add(child);
+    assertThrows(IllegalStateException.class, () -> projects.withWorkspaceSlot(child, () -> true));
+    runs.update(active.transitionTo(RunStatus.CANCELLED, NOW, "test cancellation"));
+    assertTrue(projects.withWorkspaceSlot(child, () -> true));
   }
 
   @Test
@@ -75,7 +152,6 @@ class JdbcRepositoriesTest {
     var run = runs.add(TaskRun.create(new RunId("run-1"), task.id(), NOW));
     run = runs.update(run.transitionTo(RunStatus.PREPARING_WORKSPACE, NOW, "start"));
     run = runs.update(run.workspaceReady(new WorkspaceId("run-1"), NOW));
-
     assertEquals(project, projects.findById(project.id()).orElseThrow());
     assertEquals(task, tasks.findById(task.id()).orElseThrow());
     assertEquals(run.status(), runs.findById(run.id()).orElseThrow().status());
@@ -92,7 +168,6 @@ class JdbcRepositoriesTest {
     var task = seedTask();
     var run = runs.add(TaskRun.create(new RunId("run-lock"), task.id(), NOW));
     runs.update(run.transitionTo(RunStatus.PREPARING_WORKSPACE, NOW, "first"));
-
     assertThrows(
         ConcurrentUpdateException.class,
         () -> runs.update(run.transitionTo(RunStatus.CANCELLED, NOW, "stale")));
@@ -107,9 +182,7 @@ class JdbcRepositoriesTest {
   @Test
   void softRemovesAProjectFromActiveQueries() {
     var project = seedProject();
-
     projects.remove(project.id());
-
     assertTrue(projects.findById(project.id()).isEmpty());
     assertEquals(List.of(), projects.findAll());
   }
@@ -135,14 +208,12 @@ class JdbcRepositoriesTest {
             NOW,
             NOW);
     commands.add(command);
-
     assertEquals(command, commands.findById(command.id()).orElseThrow());
     assertEquals(List.of(command), commands.findByRun("run-command"));
     assertTrue(commands.claim(command.id(), "worker-a", NOW, NOW.plusSeconds(120)));
     assertFalse(commands.claim(command.id(), "worker-b", NOW, NOW.plusSeconds(120)));
     assertTrue(commands.renew(command.id(), "worker-a", NOW, NOW.plusSeconds(180)));
     assertEquals(1, commands.findClaimable(NOW.plusSeconds(181), 10).size());
-
     assertTrue(
         commands.claim(command.id(), "worker-b", NOW.plusSeconds(181), NOW.plusSeconds(300)));
     commands.complete(command.id(), "worker-b", NOW.plusSeconds(182));
@@ -173,7 +244,6 @@ class JdbcRepositoriesTest {
             NOW,
             NOW);
     commands.add(command);
-
     assertEquals(1, commands.cancelQueued("run-cancel-command", NOW.plusSeconds(1)));
     assertEquals(
         RunExecutionCommand.Status.CANCELLED,
@@ -193,7 +263,6 @@ class JdbcRepositoriesTest {
             new GitRevision("0123456789012345678901234567890123456789"),
             NOW);
     new JdbcProjectRepository(JdbcClient.create(first)).add(project);
-
     var restarted = dataSource(url);
     assertEquals(0, Flyway.configure().dataSource(restarted).load().migrate().migrationsExecuted);
     assertEquals(
@@ -214,8 +283,16 @@ class JdbcRepositoriesTest {
             .load()
             .migrate()
             .migrationsExecuted);
-
-    assertEquals(5, Flyway.configure().dataSource(dataSource).load().migrate().migrationsExecuted);
+    assertEquals(9, Flyway.configure().dataSource(dataSource).load().migrate().migrationsExecuted);
+    assertEquals(
+        "10",
+        Flyway.configure()
+            .dataSource(dataSource)
+            .load()
+            .info()
+            .current()
+            .getVersion()
+            .getVersion());
     assertEquals(
         0,
         JdbcClient.create(dataSource)

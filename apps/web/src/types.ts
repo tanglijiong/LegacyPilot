@@ -34,6 +34,8 @@ export interface ApprovalContext {
 }
 
 export interface ChangeReview {
+  workspaceMode?: "DIRECT" | "ISOLATED";
+  workspacePath?: string;
   runId: string;
   status: string;
   planVersion: number;
@@ -113,6 +115,7 @@ export interface DemoTask {
   summary: string;
   sections: ResultSection[];
   evidence: Evidence[];
+  documentEvidence?: LibraryChunk[];
   unknowns: string[];
   approval?: ApprovalContext;
   changeReview?: ChangeReview;
@@ -128,6 +131,7 @@ export interface DemoTask {
 }
 
 export interface ApiProject {
+  workspaceMode?: "DIRECT" | "ISOLATED";
   id: string;
   source: string;
   repositoryPath: string;
@@ -213,6 +217,7 @@ export interface ApiArtifact {
   summary: string;
   sections: Record<string, string[]>;
   evidence: Array<{ path: string; symbol: string; startLine: number; endLine: number; excerpt: string; claim: string; revision: string; excerptSha256?: string }>;
+  libraryEvidence?: Array<{ citationId: string; snapshotDigest: string; projectId: string; documentId: string; versionId: string; title: string; section: string; startLine: number; endLine: number; excerpt: string; excerptSha256: string; claim: string }>;
   unknowns: string[];
 }
 
@@ -246,3 +251,63 @@ export interface DemoSession {
   project: { id: string; source: string; revision: string };
   issuedAt: string;
 }
+
+
+export interface ApiConversation {
+  id: string; title: string; projectId?: string; createdAt: string; updatedAt: string;
+}
+export interface ApiConversationTurn {
+  id: string; conversationId: string; sequence: number; preference: string; content: string;
+  status: "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED";
+  result?: {
+    kind: "CHAT" | "PROJECT_QA" | "TASK" | "CLARIFY" | "";
+    taskMode: TaskMode | ""; answer: string; reason: string;
+    evidence: Array<{ id: string; path: string; symbol: string; startLine: number; endLine: number;
+      excerpt: string; revision: string; excerptSha256: string }>;
+    metrics: Record<string, string>;
+    documentEvidence?: LibraryChunk[];
+  };
+  taskId?: string; runId?: string; error: string; createdAt: string;
+  library?: LibrarySelection;
+}
+
+export interface ProjectMemory {
+  id: string; projectId: string; kind: string; topic: string; status: string; version: number;
+  content: string; conditions: string; revision: string; verification: string;
+  sources: Array<{ turnId?: string; runId?: string; evidenceId?: string; path?: string;
+    startLine: number; endLine: number; revision?: string; sha256?: string }>;
+  createdBy: string; confirmedBy: string; createdAt: string; updatedAt: string; expiresAt?: string;
+}
+export interface MemorySettings { enabled: boolean; automaticCandidates: boolean; version: number }
+export interface MemorySnapshot {
+  turnId: string; projectId: string; status: string; reason: string;
+  items: Array<Pick<ProjectMemory, "id" | "version" | "kind" | "content" | "conditions" | "revision" | "sources">>;
+}
+
+export interface LibrarySelection { mode: "AUTO" | "SELECTED" | "OFF"; documentIds: string[] }
+export interface LibraryChunk {
+  id: string; projectId: string; documentId: string; versionId: string; title: string;
+  section: string; startLine: number; endLine: number; text: string; sha256: string; ordinal: number;
+}
+export interface LibrarySnapshot {
+  ownerType: string; ownerId: string; projectId: string; status: string; selection: LibrarySelection;
+  query: string; versions: Array<{documentId: string; versionId: string; title: string; originalSha256: string; parserVersion: string}>; chunks: LibraryChunk[]; tokenBudget: number; tokens: number;
+  omissions: string[]; digest: string; createdAt: string; reason: string;
+}
+export interface LibraryDocument {
+  id: string; projectId: string; title: string; filename: string; tags: string[];
+  enabled: boolean; deleted: boolean; version: number; currentVersionId: string;
+  sourceRoot: string; sourcePath: string; createdBy: string; createdAt: string; updatedAt: string;
+  status: string; error: string;
+}
+export interface LibraryVersion {
+  id: string; projectId: string; documentId: string; number: number; status: string;
+  filename: string; bytes: number; originalSha256: string; text: string; textSha256: string;
+  parserVersion: string; error: string; createdAt: string; updatedAt: string; warnings?: string[];
+}
+export interface LibrarySettings { enabled: boolean; version: number; documentCount: number; storedBytes: number }
+export interface LibraryJob { id: string; projectId: string; documentId: string; versionId: string; status: string; attempts: number; error: string; createdAt: string; updatedAt: string }
+export interface LibraryImportResult { document: LibraryDocument; version: LibraryVersion; job: LibraryJob | null }
+export interface LibraryImportCandidate { id: string; relativePath: string; bytes: number; status: string; sha256: string }
+export interface LibraryImportPreview { id: string; projectId: string; root: string; candidates: LibraryImportCandidate[]; expiresAt: string }
+export interface LibraryBatchResult { candidateId: string; result?: LibraryImportResult; error: string }

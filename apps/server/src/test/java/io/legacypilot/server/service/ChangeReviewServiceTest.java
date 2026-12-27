@@ -75,6 +75,7 @@ class ChangeReviewServiceTest {
     when(task.projectId()).thenReturn(new ProjectId("project-1"));
     when(getTask.get("task-1")).thenReturn(task);
     when(getProject.get("project-1")).thenReturn(project);
+    when(project.workspaceMode()).thenReturn(io.legacypilot.domain.project.WorkspaceMode.ISOLATED);
     when(workspaces.open(project, runId, workspaceId))
         .thenReturn(new WorkspaceDescriptor(workspaceId, workspace.toString()));
     when(reports.load("run-1")).thenReturn(Optional.empty());
